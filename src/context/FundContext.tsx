@@ -357,6 +357,17 @@ export const FundProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!token || !user) return;
 
     if (isSupabaseConfigured()) {
+      if (token.startsWith('svs_')) {
+        // Server-issued PostgreSQL session: sync automatically on visibility/focus/online + periodic cloud poll
+        const interval = window.setInterval(() => {
+          if (document.visibilityState === 'visible' && navigator.onLine) {
+            void manualRefresh(false);
+          }
+        }, 15000);
+        return () => {
+          window.clearInterval(interval);
+        };
+      }
       const supabase = getSupabaseClient();
       if (!supabase) return;
       supabase.realtime.setAuth(token);

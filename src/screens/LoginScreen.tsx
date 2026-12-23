@@ -141,23 +141,25 @@ export const LoginScreen: React.FC = () => {
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             <label className="flex flex-col gap-1.5">
               <span className="text-xs font-medium text-light-on-surface dark:text-dark-on-surface">
-                Correo electrónico
+                Usuario o correo electrónico
               </span>
               <div className="relative flex items-center">
                 <span
                   aria-hidden="true"
                   className="material-symbols-outlined text-[18px] text-light-on-surface-variant dark:text-dark-on-surface-variant absolute left-3"
                 >
-                  mail
+                  person
                 </span>
                 <input
-                  type="email"
+                  type="text"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  autoComplete="email"
-                  placeholder="tu-correo@dominio.com"
-                  inputMode="email"
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  placeholder="Usuario o correo electrónico"
                   className="w-full pl-10 pr-4 py-3 rounded-xl bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline text-light-on-surface dark:text-dark-on-surface text-sm focus:border-brand-green focus:ring-1 focus:ring-brand-green outline-none transition-colors"
                 />
               </div>

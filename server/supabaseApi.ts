@@ -1,8 +1,10 @@
+import crypto from 'node:crypto';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import {
   ADMIN_INACTIVITY_MS,
   PIN_LOCKOUT_MS,
   PIN_MAX_ATTEMPTS,
+  SESSION_TTL_MS,
   hashSecret,
   verifySecret,
 } from './security.ts';
@@ -159,6 +161,37 @@ async function authenticateRequest(
   const token = authHeader.slice(7).trim();
   if (!token) return null;
 
+  // 1. Check server-issued PostgreSQL session token (supports username + scrypt credential logins)
+  if (token.startsWith('svs_')) {
+    const { data: sess } = await supabaseAdmin
+      .from('user_sessions')
+      .select('token, investor_id, auth_user_id, role, expires_at')
+      .eq('token', token)
+      .maybeSingle();
+    if (!sess) return null;
+    if (new Date(sess.expires_at).getTime() <= Date.now()) {
+      await supabaseAdmin.from('user_sessions').delete().eq('token', token);
+      return null;
+    }
+    const { data: inv } = await supabaseAdmin
+      .from('investors')
+      .select('*')
+      .eq('id', sess.investor_id)
+      .maybeSingle();
+    if (!inv) return null;
+    const row = inv as SupaInvestorRow;
+    return {
+      authUserId: row.auth_user_id || sess.auth_user_id || row.id,
+      investorId: row.id,
+      email: row.email,
+      name: row.name,
+      firstName: row.first_name,
+      role: row.role,
+      category: row.category,
+    };
+  }
+
+  // 2. Validate Supabase Auth JWT token
   const { data: userData, error } = await supabaseAdmin.auth.getUser(token);
   if (error || !userData.user) return null;
 
@@ -546,7 +579,12 @@ export async function handleSupabaseApiRequest(req: Request): Promise<Response> 
         ok: true,
         service: 'silven-trading-cloud-api',
         mode: 'supabase',
-        configured: Boolean(url && serviceKey && anonKey),
+        configured: Boolean(url && serviceKey),
+        checks: {
+          hasUrl: Boolean(url),
+          hasAnonKey: Boolean(anonKey),
+          hasServiceKey: Boolean(serviceKey),
+        },
         timestamp: new Date().toISOString(),
       },
       200,
@@ -584,109 +622,138 @@ export async function handleSupabaseApiRequest(req: Request): Promise<Response> 
       const { email, password } = await parseJson();
       if (typeof email !== 'string' || typeof password !== 'string' || !email.trim() || !password) {
         return jsonResponse(
-          { error: 'Ingresá correo electrónico y contraseña.', code: 'VALIDATION_ERROR' },
+          { error: 'Ingresá tu usuario o correo electrónico y contraseña.', code: 'VALIDATION_ERROR' },
           400,
           cors
         );
       }
-      const cleanEmail = email.trim().toLowerCase();
-      let anonClient: SupabaseClient;
-      try {
-        anonClient = getAnonClient();
-      } catch {
-        return jsonResponse(
-          {
-            error: 'El servicio en la nube aún está completando su configuración. Contactá a Administración.',
-            code: 'SERVICE_MISCONFIGURED',
-          },
-          503,
-          cors
-        );
-      }
+      const cleanIdentifier = email.trim().toLowerCase();
 
-      const { data: signInData, error: signInErr } = await anonClient.auth.signInWithPassword({
-        email: cleanEmail,
-        password,
-      });
-
-      if (signInErr || !signInData.session || !signInData.user) {
-        const errMsg = (signInErr?.message || '').toLowerCase();
-        if (errMsg.includes('email not confirmed')) {
-          return jsonResponse(
-            {
-              error: 'Tu cuenta aún requiere confirmación de correo. Contactá a Administración.',
-              code: 'ACCOUNT_UNCONFIRMED',
-            },
-            403,
-            cors
-          );
-        }
-        if (errMsg.includes('fetch failed') || errMsg.includes('network')) {
-          return jsonResponse(
-            {
-              error: 'No se pudo conectar con el servicio de autenticación. Intentá nuevamente en unos minutos.',
-              code: 'AUTH_SERVICE_UNAVAILABLE',
-            },
-            503,
-            cors
-          );
-        }
-        return jsonResponse(
-          {
-            error: 'Correo electrónico o contraseña incorrectos. Verificá tus datos e intentá nuevamente.',
-            code: 'INVALID_CREDENTIALS',
-          },
-          401,
-          cors
-        );
-      }
-
-      const authUid = signInData.user.id;
-      let { data: inv } = await supabaseAdmin
+      // Lookup investor profile by username OR email (case-insensitive)
+      let inv: SupaInvestorRow | null = null;
+      const { data: byUsername } = await supabaseAdmin
         .from('investors')
         .select('*')
-        .eq('auth_user_id', authUid)
+        .ilike('username', cleanIdentifier)
         .maybeSingle();
-
-      if (!inv) {
-        const { data: invByEmail } = await supabaseAdmin
+      if (byUsername) {
+        inv = byUsername as SupaInvestorRow;
+      } else {
+        const { data: byEmail } = await supabaseAdmin
           .from('investors')
           .select('*')
-          .ilike('email', cleanEmail)
+          .ilike('email', cleanIdentifier)
           .maybeSingle();
-        if (invByEmail) {
-          inv = invByEmail;
-          await supabaseAdmin.from('investors').update({ auth_user_id: authUid }).eq('id', inv.id);
+        if (byEmail) inv = byEmail as SupaInvestorRow;
+      }
+
+      const authEmailToTry = inv?.email || (cleanIdentifier.includes('@') ? cleanIdentifier : null);
+
+      // Path A: Try Supabase Auth signInWithPassword (when anon key + email are available)
+      const { anonKey } = getSupabaseEnv();
+      if (authEmailToTry && anonKey) {
+        try {
+          const anonClient = getAnonClient();
+          const { data: signInData, error: signInErr } = await anonClient.auth.signInWithPassword({
+            email: authEmailToTry,
+            password,
+          });
+          if (!signInErr && signInData.session && signInData.user) {
+            const authUid = signInData.user.id;
+            if (!inv) {
+              const { data: byUid } = await supabaseAdmin
+                .from('investors')
+                .select('*')
+                .eq('auth_user_id', authUid)
+                .maybeSingle();
+              if (byUid) inv = byUid as SupaInvestorRow;
+            }
+            if (!inv) {
+              return jsonResponse(
+                {
+                  error: 'Tu cuenta no está autorizada para operar en SILVEN TRADING. Contactá a Administración.',
+                  code: 'ACCOUNT_UNAUTHORIZED',
+                },
+                403,
+                cors
+              );
+            }
+            if (!inv.auth_user_id) {
+              await supabaseAdmin.from('investors').update({ auth_user_id: authUid }).eq('id', inv.id);
+            }
+            return jsonResponse(
+              {
+                token: signInData.session.access_token,
+                refreshToken: signInData.session.refresh_token,
+                user: {
+                  id: inv.id,
+                  name: inv.name,
+                  firstName: inv.first_name,
+                  email: inv.email,
+                  role: inv.role,
+                  category: inv.category,
+                },
+                adminUnlocked: false,
+                adminRemainingSeconds: 0,
+              },
+              200,
+              cors
+            );
+          }
+        } catch {
+          // Fall through to server-side credential verification
         }
       }
 
-      if (!inv) {
-        return jsonResponse(
-          {
-            error: 'Tu cuenta no está autorizada para operar en SILVEN TRADING. Contactá a Administración.',
-            code: 'ACCOUNT_UNAUTHORIZED',
-          },
-          403,
-          cors
-        );
+      // Path B: Verify server-side salted scrypt credentials in public.investor_credentials
+      if (inv) {
+        const { data: cred } = await supabaseAdmin
+          .from('investor_credentials')
+          .select('password_hash')
+          .eq('investor_id', inv.id)
+          .maybeSingle();
+
+        if (cred && verifySecret(password, cred.password_hash)) {
+          const now = Date.now();
+          const token = `svs_${crypto.randomBytes(32).toString('hex')}`;
+          const expiresAt = new Date(now + SESSION_TTL_MS).toISOString();
+
+          await supabaseAdmin.from('user_sessions').delete().lt('expires_at', new Date(now).toISOString());
+          await supabaseAdmin.from('user_sessions').insert({
+            token,
+            investor_id: inv.id,
+            auth_user_id: inv.auth_user_id,
+            role: inv.role,
+            created_at: new Date(now).toISOString(),
+            expires_at: expiresAt,
+          });
+
+          return jsonResponse(
+            {
+              token,
+              user: {
+                id: inv.id,
+                name: inv.name,
+                firstName: inv.first_name,
+                email: inv.email,
+                role: inv.role,
+                category: inv.category,
+              },
+              adminUnlocked: false,
+              adminRemainingSeconds: 0,
+            },
+            200,
+            cors
+          );
+        }
       }
 
       return jsonResponse(
         {
-          token: signInData.session.access_token,
-          refreshToken: signInData.session.refresh_token,
-          user: {
-            id: inv.id,
-            name: inv.name,
-            firstName: inv.first_name,
-            email: inv.email,
-            role: inv.role,
-            category: inv.category,
-          },
-          adminUnlocked: false,
-          adminRemainingSeconds: 0,
+          error: 'Usuario o contraseña incorrectos. Verificá tus datos e intentá nuevamente.',
+          code: 'INVALID_CREDENTIALS',
         },
-        200,
+        401,
         cors
       );
     }
@@ -738,6 +805,11 @@ export async function handleSupabaseApiRequest(req: Request): Promise<Response> 
     const actor = await authenticateRequest(supabaseAdmin, req);
 
     if (method === 'POST' && pathname === '/api/auth/logout') {
+      const authHeader = req.headers.get('authorization') || '';
+      const rawToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+      if (rawToken.startsWith('svs_')) {
+        await supabaseAdmin.from('user_sessions').delete().eq('token', rawToken);
+      }
       if (actor) {
         await supabaseAdmin.from('admin_sessions').delete().eq('auth_user_id', actor.authUserId);
       }

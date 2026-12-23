@@ -296,8 +296,8 @@ app.post('/api/auth/login', (req: Request, res: Response) => {
   }
 
   const inv = db
-    .prepare('SELECT * FROM investors WHERE LOWER(email) = ?')
-    .get(cleanEmail) as unknown as DbInvestor | undefined;
+    .prepare('SELECT * FROM investors WHERE LOWER(email) = ? OR LOWER(id) = ?')
+    .get(cleanEmail, cleanEmail) as unknown as DbInvestor | undefined;
 
   if (!inv || !verifySecret(password, inv.password_hash)) {
     const failure = recordLoginFailure(cleanEmail);
