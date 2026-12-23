@@ -12,6 +12,7 @@ import {
   getPeriodMovementsSummary,
   previewMonthlyClose,
   previewPeriodResult,
+  recordAdjustmentMovement,
   recordSilvenTreasuryAction,
   registerContribution,
   registerWithdrawal,
@@ -21,6 +22,8 @@ import {
 import type { DbInvestor } from './server/accounting.ts';
 import { getDb, getSetting, runInTransaction, setSetting } from './server/db.ts';
 import {
+  checkLoginRateLimit,
+  clearLoginFailures,
   createSession,
   getAdminRemainingSeconds,
   getSession,
@@ -28,6 +31,7 @@ import {
   lockAdminSession,
   PIN_LOCKOUT_MS,
   PIN_MAX_ATTEMPTS,
+  recordLoginFailure,
   revokeSession,
   touchAdminSession,
   unlockAdminSession,
@@ -40,13 +44,57 @@ interface AuthedRequest extends Request {
 }
 
 const app = express();
+app.disable('x-powered-by');
 const PORT = Number(process.env.PORT) || 3000;
+
+// Security headers for all HTTP responses
+app.use((req: Request, res: Response, next: NextFunction) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+  if (req.path.startsWith('/api/')) {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Expires', '0');
+  }
+  next();
+});
+
+// Configurable CORS for separated Netlify frontend -> persistent Express backend
+const allowedOrigins = (process.env.CORS_ORIGIN || '')
+  .split(',')
+  .map((o) => o.trim())
+  .filter(Boolean);
+
+app.use('/api', (req: Request, res: Response, next: NextFunction) => {
+  const origin = req.headers.origin;
+  if (origin && allowedOrigins.includes(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PATCH,DELETE,OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
+  }
+  if (req.method === 'OPTIONS') {
+    res.status(204).end();
+    return;
+  }
+  next();
+});
 
 // Limit payload size safely (supports optional compressed screenshot proof on Cargar resultado)
 app.use(express.json({ limit: '2mb' }));
 
 // Initialize SQLite DB at boot
 const db = getDb();
+
+app.get('/api/health', (_req: Request, res: Response) => {
+  res.json({
+    ok: true,
+    service: 'silven-trading-api',
+    timestamp: new Date().toISOString(),
+  });
+});
 
 function extractBearer(req: Request): string | undefined {
   const authHeader = req.headers.authorization;
@@ -55,7 +103,7 @@ function extractBearer(req: Request): string | undefined {
 }
 
 function requireAuth(req: AuthedRequest, res: Response, next: NextFunction): void {
-  const session = getSession(extractBearer(req));
+  const session = getSession(db, extractBearer(req));
   if (!session) {
     res.status(401).json({ error: 'Sesión no válida o expirada. Iniciá sesión nuevamente.' });
     return;
@@ -65,7 +113,7 @@ function requireAuth(req: AuthedRequest, res: Response, next: NextFunction): voi
 }
 
 function requireAdminUnlocked(req: AuthedRequest, res: Response, next: NextFunction): void {
-  const session = getSession(extractBearer(req));
+  const session = getSession(db, extractBearer(req));
   if (!session) {
     res.status(401).json({ error: 'Sesión no válida.' });
     return;
@@ -74,7 +122,7 @@ function requireAdminUnlocked(req: AuthedRequest, res: Response, next: NextFunct
     res.status(403).json({ error: 'Acceso restringido únicamente al administrador autorizado.' });
     return;
   }
-  if (!touchAdminSession(session)) {
+  if (!touchAdminSession(db, session)) {
     res.status(403).json({
       error: 'La sesión administrativa expiró por inactividad o requiere validación de PIN.',
       code: 'ADMIN_PIN_REQUIRED',
@@ -110,19 +158,39 @@ app.post('/api/auth/login', (req: Request, res: Response) => {
     return;
   }
   const cleanEmail = email.trim().toLowerCase();
-  // Support both admin@silventrading.com and legacy gaston@silventrading.com alias
-  const lookupEmail = cleanEmail === 'gaston@silventrading.com' ? 'admin@silventrading.com' : cleanEmail;
+  const rateLimit = checkLoginRateLimit(cleanEmail);
+  if (rateLimit.blocked) {
+    res.status(429).json({
+      error: `Demasiados intentos fallidos. Esperá ${rateLimit.remainingSeconds} segundos antes de reintentar.`,
+      remainingSeconds: rateLimit.remainingSeconds,
+    });
+    return;
+  }
 
   const inv = db
     .prepare('SELECT * FROM investors WHERE LOWER(email) = ?')
-    .get(lookupEmail) as unknown as DbInvestor | undefined;
+    .get(cleanEmail) as unknown as DbInvestor | undefined;
 
   if (!inv || !verifySecret(password, inv.password_hash)) {
+    const failure = recordLoginFailure(cleanEmail);
+    if (failure.locked) {
+      const now = Date.now();
+      db.prepare(`
+        INSERT INTO audit_log (id, action, title, details, date_label, author, created_at)
+        VALUES (?, 'SEGURIDAD', 'Bloqueo temporal de inicio de sesión', 'Se superaron 5 intentos fallidos de acceso.', ?, 'Sistema', ?)
+      `).run(`aud-login-lock-${now}`, formatDateLabelServer(), new Date(now).toISOString());
+      res.status(429).json({
+        error: 'Demasiados intentos fallidos. El acceso quedó bloqueado temporalmente por 5 minutos.',
+        remainingSeconds: failure.remainingSeconds,
+      });
+      return;
+    }
     res.status(401).json({ error: 'Credenciales incorrectas. Verificá tu correo y contraseña.' });
     return;
   }
 
-  const session = createSession(inv.id, inv.role);
+  clearLoginFailures(cleanEmail);
+  const session = createSession(db, inv.id, inv.role);
   res.json({
     token: session.token,
     user: {
@@ -140,7 +208,7 @@ app.post('/api/auth/login', (req: Request, res: Response) => {
 
 app.post('/api/auth/logout', requireAuth, (req: AuthedRequest, res: Response) => {
   if (req.session) {
-    revokeSession(req.session.token);
+    revokeSession(db, req.session.token);
   }
   res.json({ ok: true });
 });
@@ -180,7 +248,7 @@ app.post('/api/admin/pin/verify', requireAuth, (req: AuthedRequest, res: Respons
   // STRICT: Only the authorized administrator account may enter Panel de control, even if another investor knows the PIN!
   if (session.role !== 'admin') {
     res.status(403).json({
-      error: 'Acceso denegado. Solo la cuenta autorizada como administrador puede ingresar al Panel de control.',
+      error: 'Acceso denegado. Solo la cuenta autorizada como administrador puede ingresar a Administración.',
     });
     return;
   }
@@ -233,7 +301,7 @@ app.post('/api/admin/pin/verify', requireAuth, (req: AuthedRequest, res: Respons
 
   setSetting(db, 'pin_failed_attempts', '0');
   setSetting(db, 'pin_lockout_until', '0');
-  unlockAdminSession(session);
+  unlockAdminSession(db, session);
 
   res.json({
     unlocked: true,
@@ -264,7 +332,7 @@ app.post('/api/admin/pin/change', requireAdminUnlocked, (req: AuthedRequest, res
     const nowIso = new Date().toISOString();
     db.prepare(`
       INSERT INTO audit_log (id, action, title, details, date_label, author, created_at)
-      VALUES (?, 'SEGURIDAD', 'PIN administrativo actualizado', 'El PIN de acceso al Panel de control fue modificado de forma segura.', ?, 'Administrador', ?)
+      VALUES (?, 'SEGURIDAD', 'PIN administrativo actualizado', 'El PIN de acceso al panel Administración fue modificado de forma segura.', ?, 'Administrador', ?)
     `).run(`aud-pin-${Date.now()}`, formatDateLabelServer(nowIso), nowIso);
   });
 
@@ -273,7 +341,7 @@ app.post('/api/admin/pin/change', requireAdminUnlocked, (req: AuthedRequest, res
 
 app.post('/api/admin/lock', requireAuth, (req: AuthedRequest, res: Response) => {
   if (req.session) {
-    lockAdminSession(req.session);
+    lockAdminSession(db, req.session);
   }
   res.json({ ok: true });
 });
@@ -539,10 +607,14 @@ app.post('/api/admin/investors', requireAdminUnlocked, (req: AuthedRequest, res:
       res.status(400).json({ error: 'El capital inicial debe ser mayor a 0.' });
       return;
     }
+    if (typeof password !== 'string' || password.trim().length < 8) {
+      res.status(400).json({ error: 'Definí una contraseña segura de al menos 8 caracteres para el inversor.' });
+      return;
+    }
     const created = createInvestorAccount(db, {
       name,
       email,
-      password: typeof password === 'string' && password.length >= 6 ? password : 'Silven2026*',
+      password: password.trim(),
       category: category === 'founder' ? 'founder' : 'external',
       commissionRate: commissionRate !== undefined ? Number(commissionRate) : 60,
       initialCapitalARS: capital,
@@ -591,6 +663,30 @@ app.post('/api/admin/withdrawals', requireAdminUnlocked, (req: AuthedRequest, re
     res.json({ ok: true, investor: updated });
   } catch (err) {
     res.status(400).json({ error: err instanceof Error ? err.message : 'No se pudo registrar el retiro.' });
+  }
+});
+
+app.post('/api/admin/adjustments', requireAdminUnlocked, (req: AuthedRequest, res: Response) => {
+  try {
+    const { investorId, amountARS, reason, date } = req.body || {};
+    const amount = Number(amountARS);
+    if (typeof investorId !== 'string' || !Number.isFinite(amount) || amount === 0) {
+      res.status(400).json({ error: 'Ingresá un inversor y un monto de ajuste distinto de 0.' });
+      return;
+    }
+    if (typeof reason !== 'string' || reason.trim().length < 8) {
+      res.status(400).json({ error: 'Ingresá un motivo detallado de al menos 8 caracteres para auditoría.' });
+      return;
+    }
+    const updated = recordAdjustmentMovement(db, {
+      investorId,
+      amountARS: amount,
+      reason: reason.trim().slice(0, 240),
+      date: typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : undefined,
+    });
+    res.json({ ok: true, investor: updated });
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'No se pudo registrar el movimiento de ajuste.' });
   }
 });
 
@@ -685,8 +781,20 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else if (fs.existsSync(distDir)) {
-    app.use(express.static(distDir));
+    app.use(
+      express.static(distDir, {
+        setHeaders(res, filePath) {
+          if (filePath.endsWith('sw.js') || filePath.endsWith('index.html')) {
+            res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+          } else if (filePath.endsWith('.webmanifest')) {
+            res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
+            res.setHeader('Cache-Control', 'no-cache');
+          }
+        },
+      })
+    );
     app.get('*', (_req, res) => {
+      res.setHeader('Cache-Control', 'no-cache, must-revalidate');
       res.sendFile(path.join(distDir, 'index.html'));
     });
   }

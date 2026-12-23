@@ -114,7 +114,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children, showBottomNav = tr
               <span>{isDark ? 'Modo claro' : 'Modo oscuro'}</span>
             </button>
 
-            {/* Discrete Panel de control entry inside Configuración */}
+            {/* Discrete Administración entry inside Configuración */}
             {user?.role === 'admin' && (
               <button
                 type="button"
@@ -122,7 +122,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children, showBottomNav = tr
                 className="flex items-center gap-3 px-3 py-2 rounded-xl text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface hover:text-light-on-surface dark:hover:text-dark-on-surface text-sm font-medium transition-colors whitespace-nowrap"
               >
                 <span className="material-symbols-outlined text-[19px]">tune</span>
-                <span>Panel de control</span>
+                <span>Administración</span>
               </button>
             )}
           </div>
@@ -169,6 +169,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children, showBottomNav = tr
       {showBottomNav && (
         <nav
           aria-label="Navegación principal"
+          style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
           className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-light-surface dark:bg-dark-surface border-t border-light-outline dark:border-dark-outline"
         >
           <div className="max-w-md mx-auto grid grid-cols-5 items-center h-16 px-2">
@@ -381,7 +382,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children, showBottomNav = tr
                   <span>Notificaciones</span>
                 </button>
 
-                {/* Discrete Panel de control inside Configuración / Perfil */}
+                {/* Discrete Administración inside Configuración / Perfil */}
                 {user?.role === 'admin' && (
                   <button
                     type="button"
@@ -392,7 +393,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children, showBottomNav = tr
                     className="flex items-center gap-3 p-3 rounded-xl bg-light-surface-container/70 dark:bg-dark-surface-container/70 border border-light-outline dark:border-dark-outline text-sm font-medium text-left text-light-on-surface-variant dark:text-dark-on-surface-variant active:scale-[0.98] transition-transform"
                   >
                     <span className="material-symbols-outlined text-[19px]">tune</span>
-                    <span>Panel de control</span>
+                    <span>Administración</span>
                   </button>
                 )}
 

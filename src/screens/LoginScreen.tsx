@@ -4,48 +4,24 @@ import { SilvenLogo } from '../components/SilvenLogo';
 import { useFund } from '../context/FundContext';
 
 export const LoginScreen: React.FC = () => {
-  const { isDark, toggleDark, login, loading, showToast } = useFund();
-  const [email, setEmail] = useState('silvina@silventrading.com');
-  const [password, setPassword] = useState('Silven2026*');
+  const { isDark, toggleDark, login, loading } = useFund();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [recoveryOpen, setRecoveryOpen] = useState(false);
-  const [recoveryEmail, setRecoveryEmail] = useState('silvina@silventrading.com');
-  const [biometricLoading, setBiometricLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim() || !password) return;
     setErrorMsg(null);
     try {
-      await login(email, password);
+      await login(email.trim(), password);
     } catch (err) {
       setErrorMsg(
         err instanceof ApiError ? err.message : 'No se pudo iniciar sesión. Intentá nuevamente.'
       );
     }
-  };
-
-  const handleBiometric = () => {
-    setBiometricLoading(true);
-    setErrorMsg(null);
-    window.setTimeout(async () => {
-      try {
-        await login(email || 'silvina@silventrading.com', password || 'Silven2026*');
-      } catch (err) {
-        setErrorMsg(
-          err instanceof ApiError ? err.message : 'Error de verificación biométrica.'
-        );
-      } finally {
-        setBiometricLoading(false);
-      }
-    }, 500);
-  };
-
-  const handleSendRecovery = (e: React.FormEvent) => {
-    e.preventDefault();
-    setRecoveryOpen(false);
-    showToast(`Enlace de recuperación enviado a ${recoveryEmail}`);
   };
 
   return (
@@ -93,7 +69,8 @@ export const LoginScreen: React.FC = () => {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="correo@silventrading.com"
+                  autoComplete="email"
+                  placeholder="tu-correo@dominio.com"
                   inputMode="email"
                   className="w-full pl-10 pr-4 py-3 rounded-xl bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline text-light-on-surface dark:text-dark-on-surface text-sm focus:border-brand-green focus:ring-1 focus:ring-brand-green outline-none transition-colors"
                 />
@@ -139,112 +116,53 @@ export const LoginScreen: React.FC = () => {
               </p>
             )}
 
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-xs">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEmail('silvina@silventrading.com');
-                    setPassword('Silven2026*');
-                    setErrorMsg(null);
-                  }}
-                  className={`font-medium transition-colors ${
-                    email === 'silvina@silventrading.com'
-                      ? 'text-light-secondary dark:text-dark-secondary underline'
-                      : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface'
-                  }`}
-                >
-                  Inversor
-                </button>
-                <span className="text-light-outline dark:text-dark-outline">·</span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEmail('admin@silventrading.com');
-                    setPassword('Silven2026*');
-                    setErrorMsg(null);
-                  }}
-                  className={`font-medium transition-colors ${
-                    email === 'admin@silventrading.com'
-                      ? 'text-light-secondary dark:text-dark-secondary underline'
-                      : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface'
-                  }`}
-                >
-                  Cuenta administradora
-                </button>
-              </div>
-
+            <div className="flex items-center justify-end">
               <button
                 type="button"
-                onClick={() => {
-                  setRecoveryEmail(email);
-                  setRecoveryOpen(true);
-                }}
+                onClick={() => setRecoveryOpen(true)}
                 className="text-xs font-medium text-light-secondary dark:text-dark-secondary hover:underline"
               >
-                Recuperar contraseña
+                ¿Necesitás restablecer tu acceso?
               </button>
             </div>
 
             <button
               type="submit"
-              disabled={loading || biometricLoading}
+              disabled={loading}
               className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-sm font-semibold shadow-md active:scale-95 transition-transform duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-green disabled:opacity-60"
             >
               {loading ? 'Ingresando...' : 'Iniciar sesión'}
-            </button>
-
-            <div className="relative flex items-center justify-center my-1">
-              <div className="w-full border-t border-light-outline dark:border-dark-outline" />
-              <span className="px-3 bg-light-surface dark:bg-dark-surface text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                o
-              </span>
-              <div className="w-full border-t border-light-outline dark:border-dark-outline" />
-            </div>
-
-            <button
-              type="button"
-              onClick={handleBiometric}
-              disabled={biometricLoading || loading}
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-3.5 rounded-full bg-light-surface dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline text-light-on-surface dark:text-dark-on-surface text-sm font-semibold active:scale-95 transition-transform duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-green disabled:opacity-70"
-            >
-              <span
-                className={`material-symbols-outlined text-[22px] text-light-secondary dark:text-dark-secondary ${
-                  biometricLoading ? 'animate-pulse' : ''
-                }`}
-                aria-hidden="true"
-              >
-                fingerprint
-              </span>
-              <span>
-                {biometricLoading ? 'Verificando identidad...' : 'Ingresar con huella o Face ID'}
-              </span>
             </button>
           </form>
         </main>
 
         {/* Footer Security Note */}
-        <footer className="text-center pt-4">
+        <footer className="text-center pt-4 pb-12 sm:pb-4">
           <p className="text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            Acceso protegido · SILVEN TRADING Argentina
+            Acceso privado cifrado · SILVEN TRADING Argentina
           </p>
         </footer>
       </div>
 
-      {/* Password Recovery Modal */}
+      {/* Access Assistance Modal (honest administrative reset guidance) */}
       {recoveryOpen && (
         <div
           className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 p-4"
           onClick={() => setRecoveryOpen(false)}
         >
-          <form
-            onSubmit={handleSendRecovery}
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="recovery-title"
             className="w-full max-w-md bg-light-surface dark:bg-dark-surface rounded-[20px] p-6 shadow-xl border border-light-outline dark:border-dark-outline flex flex-col gap-3"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold text-light-on-surface dark:text-dark-on-surface">
-                Recuperar contraseña
+              <h2
+                id="recovery-title"
+                className="text-base font-bold text-light-on-surface dark:text-dark-on-surface"
+              >
+                Restablecimiento de acceso
               </h2>
               <button
                 type="button"
@@ -255,23 +173,17 @@ export const LoginScreen: React.FC = () => {
                 <span className="material-symbols-outlined text-[20px]">close</span>
               </button>
             </div>
-            <p className="text-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              Te enviaremos un enlace seguro a tu correo registrado para restablecer tu clave de acceso.
+            <p className="text-sm text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
+              Por seguridad de los inversores, las cuentas y contraseñas se gestionan de forma privada y verificada. Solicitá el restablecimiento directamente con el área de <strong>Administración de SILVEN TRADING</strong>.
             </p>
-            <input
-              type="email"
-              required
-              value={recoveryEmail}
-              onChange={(e) => setRecoveryEmail(e.target.value)}
-              className="w-full px-4 py-3 rounded-xl bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline text-light-on-surface dark:text-dark-on-surface text-sm outline-none focus:border-brand-green"
-            />
             <button
-              type="submit"
+              type="button"
+              onClick={() => setRecoveryOpen(false)}
               className="w-full py-3 rounded-full bg-brand-green text-on-brand-green text-sm font-semibold active:scale-95 transition-transform duration-100"
             >
-              Enviar enlace de recuperación
+              Entendido
             </button>
-          </form>
+          </div>
         </div>
       )}
     </div>

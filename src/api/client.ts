@@ -17,6 +17,13 @@ export class ApiError extends Error {
   }
 }
 
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
+
+function resolveApiUrl(url: string): string {
+  if (/^https?:\/\//i.test(url)) return url;
+  return API_BASE_URL ? `${API_BASE_URL}${url.startsWith('/') ? '' : '/'}${url}` : url;
+}
+
 export async function apiRequest<T>(
   url: string,
   options: {
@@ -32,9 +39,10 @@ export async function apiRequest<T>(
     headers.Authorization = `Bearer ${options.token}`;
   }
 
-  const res = await fetch(url, {
+  const res = await fetch(resolveApiUrl(url), {
     method: options.method || 'GET',
     headers,
+    cache: 'no-store',
     body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
   });
 

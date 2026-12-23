@@ -1,0 +1,31 @@
+# SILVEN TRADING — Blueprint de backend persistente (Render)
+# Mantiene Express + SQLite en disco persistente (y sesiones en DB) con HTTPS automático.
+services:
+  - type: web
+    name: silven-trading-api
+    runtime: node
+    plan: starter
+    buildCommand: npm ci
+    startCommand: npx tsx server.ts
+    healthCheckPath: /api/health
+    disk:
+      name: silven-db-disk
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DB_PATH
+        value: /var/data/silven.db
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: CORS_ORIGIN
+        sync: false
+      - key: ADMIN_CONTROL_PIN
+        sync: false
+      - key: INITIAL_ADMIN_EMAIL
+        sync: false
+      - key: INITIAL_ADMIN_PASSWORD
+        sync: false
+      - key: INITIAL_ADMIN_NAME
+        value: Administrador

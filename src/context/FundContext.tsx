@@ -58,7 +58,7 @@ interface FundContextValue {
   addInvestor: (payload: {
     name: string;
     email: string;
-    password?: string;
+    password: string;
     category: 'founder' | 'external';
     commissionRate: number;
     initialCapitalARS: number;
@@ -75,6 +75,12 @@ interface FundContextValue {
     amountARS: number;
     date?: string;
     note?: string;
+  }) => Promise<void>;
+  recordAdjustment: (payload: {
+    investorId: string;
+    amountARS: number;
+    reason: string;
+    date?: string;
   }) => Promise<void>;
   updateInvestorCommission: (investorId: string, commissionRate: number, note: string) => Promise<void>;
   previewMonthlyClose: (monthKey: string) => Promise<MonthlyClosePreviewResponse>;
@@ -359,7 +365,7 @@ export const FundProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const addInvestor = async (payload: {
     name: string;
     email: string;
-    password?: string;
+    password: string;
     category: 'founder' | 'external';
     commissionRate: number;
     initialCapitalARS: number;
@@ -399,6 +405,21 @@ export const FundProvider: React.FC<{ children: React.ReactNode }> = ({ children
       await apiRequest('/api/admin/withdrawals', { method: 'POST', token, body: payload });
       await Promise.all([refreshAdminData(), refreshInvestorData()]);
       showToast('Retiro registrado y participaciones actualizadas');
+    } catch (err) {
+      handleAdminApiError(err);
+    }
+  };
+
+  const recordAdjustment = async (payload: {
+    investorId: string;
+    amountARS: number;
+    reason: string;
+    date?: string;
+  }) => {
+    try {
+      await apiRequest('/api/admin/adjustments', { method: 'POST', token, body: payload });
+      await Promise.all([refreshAdminData(), refreshInvestorData()]);
+      showToast('Movimiento de ajuste auditable registrado');
     } catch (err) {
       handleAdminApiError(err);
     }
@@ -527,6 +548,7 @@ export const FundProvider: React.FC<{ children: React.ReactNode }> = ({ children
         addInvestor,
         recordContribution,
         recordWithdrawal,
+        recordAdjustment,
         updateInvestorCommission,
         previewMonthlyClose,
         executeMonthlyClose,

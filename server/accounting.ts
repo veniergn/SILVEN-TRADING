@@ -650,7 +650,11 @@ export function createInvestorAccount(
         : params.commissionRate !== undefined
         ? Math.max(0, Math.min(100, params.commissionRate))
         : 60;
-    const passwordHash = hashSecret((params.password || 'Silven2026*').trim());
+    const rawPassword = (params.password || '').trim();
+    if (rawPassword.length < 8) {
+      throw new Error('Definí una contraseña segura de al menos 8 caracteres para el inversor.');
+    }
+    const passwordHash = hashSecret(rawPassword);
 
     db.prepare(`
       INSERT INTO investors (
@@ -1286,5 +1290,127 @@ export function recordSilvenTreasuryAction(
     );
 
     setSetting(db, 'last_updated_at', nowIso);
+  });
+}
+
+/**
+ * Records an auditable balance adjustment movement for an investor without altering locked
+ * historical periods retroactively. Updates dynamic participations proportionally and logs
+ * a mandatory audit trail with justification.
+ */
+export function recordAdjustmentMovement(
+  db: DatabaseSync,
+  params: {
+    investorId: string;
+    amountARS: number;
+    reason: string;
+    date?: string;
+  }
+) {
+  return runInTransaction(db, () => {
+    const cleanReason = (params.reason || '').trim();
+    if (cleanReason.length < 8) {
+      throw new Error('Ingresá un motivo detallado de al menos 8 caracteres para auditoría.');
+    }
+    const amountARS = round2(params.amountARS);
+    if (!Number.isFinite(amountARS) || amountARS === 0) {
+      throw new Error('El monto de ajuste debe ser un número distinto de 0.');
+    }
+
+    const snapshot = computeFundSnapshot(db);
+    const target = snapshot.investors.find((i) => i.id === params.investorId);
+    if (!target) throw new Error('Inversor no encontrado.');
+
+    if (target.currentBalanceARS + amountARS < 0) {
+      throw new Error('El ajuste negativo no puede dejar un saldo menor a $0,00 ARS.');
+    }
+
+    const navPerUnit =
+      snapshot.totalUnits > 0 && snapshot.summary.totalCapitalManagedARS > 0
+        ? snapshot.summary.totalCapitalManagedARS / snapshot.totalUnits
+        : 1;
+    const deltaUnits = amountARS / navPerUnit;
+    const nextUnits = Math.max(0, target.units + deltaUnits);
+
+    const nowIso = new Date().toISOString();
+    const movDate = params.date || nowIso.slice(0, 10);
+    const dateLabel = formatDateLabelServer(movDate);
+
+    db.prepare(`
+      UPDATE investors
+      SET finalized_balance_ars = finalized_balance_ars + ?,
+          finalized_gross_gain_ars = finalized_gross_gain_ars + ?,
+          finalized_net_gain_ars = finalized_net_gain_ars + ?,
+          units = ?
+      WHERE id = ?
+    `).run(amountARS, amountARS, amountARS, nextUnits, params.investorId);
+
+    const after = computeFundSnapshot(db);
+    const updatedTarget = after.investors.find((i) => i.id === params.investorId)!;
+
+    db.prepare(`
+      INSERT INTO movements (
+        id, investor_id, kind, icon, title, subtitle, amount_ars, resulting_balance_ars,
+        movement_date, status, valuation_before_ars, created_at
+      ) VALUES (?, ?, 'ajuste', 'tune', 'Movimiento de ajuste contable', ?, ?, ?, ?, 'final', ?, ?)
+    `).run(
+      `mov-adj-${Date.now()}`,
+      params.investorId,
+      `${dateLabel} · ${cleanReason}`,
+      amountARS,
+      updatedTarget.currentBalanceARS,
+      movDate,
+      snapshot.summary.totalCapitalManagedARS,
+      nowIso
+    );
+
+    db.prepare(`
+      INSERT INTO valuation_snapshots (
+        id, snapshot_date, event_type, description, investors_equity_ars, hyperliquid_balance_ars,
+        nav_per_unit, shares_json, created_at
+      ) VALUES (?, ?, 'ajuste', ?, ?, ?, ?, ?, ?)
+    `).run(
+      `snap-adj-${Date.now()}`,
+      movDate,
+      `Ajuste auditable a ${updatedTarget.name} (${amountARS >= 0 ? '+' : ''}${formatARSServer(amountARS)}): ${cleanReason}`,
+      after.summary.totalCapitalManagedARS,
+      after.summary.hyperliquidRealBalanceARS,
+      navPerUnit,
+      JSON.stringify(
+        after.investors.map((i) => ({
+          investorId: i.id,
+          name: i.name,
+          sharePct: i.sharePct,
+          balanceARS: i.currentBalanceARS,
+        }))
+      ),
+      nowIso
+    );
+
+    db.prepare(`
+      INSERT INTO notifications (id, investor_id, icon, title, message, time_label, unread, tone, created_at)
+      VALUES (?, ?, 'tune', 'Ajuste contable registrado', ?, ?, 1, ?, ?)
+    `).run(
+      `notif-adj-${Date.now()}`,
+      params.investorId,
+      `Se registró un ajuste auditable de ${amountARS >= 0 ? '+' : ''}${formatARSServer(amountARS)} ARS (${cleanReason}). Nuevo saldo: ${formatARSServer(updatedTarget.currentBalanceARS)} ARS.`,
+      dateLabel,
+      amountARS >= 0 ? 'positive' : 'neutral',
+      nowIso
+    );
+
+    db.prepare(`
+      INSERT INTO audit_log (id, action, title, details, date_label, author, created_at)
+      VALUES (?, 'AJUSTE', ?, ?, ?, 'Administrador', ?)
+    `).run(
+      `aud-adj-${Date.now()}`,
+      `Ajuste contable a ${updatedTarget.name}: ${amountARS >= 0 ? '+' : ''}${formatARSServer(amountARS)}`,
+      `Motivo: ${cleanReason} · Participación: ${target.sharePct}% → ${updatedTarget.sharePct}%.`,
+      dateLabel,
+      nowIso
+    );
+
+    setSetting(db, 'last_updated_at', nowIso);
+    return updatedTarget;
   });
 }
