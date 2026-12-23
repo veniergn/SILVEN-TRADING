@@ -11,6 +11,7 @@ CREATE OR REPLACE FUNCTION public.silven_format_ars(val NUMERIC)
 RETURNS TEXT
 LANGUAGE sql
 IMMUTABLE
+SET search_path = ''
 AS $$
   SELECT CASE
     WHEN val < 0 THEN '-$' || to_char(ABS(ROUND(val, 2)), 'FM999G999G999G990D00')
@@ -26,7 +27,7 @@ CREATE OR REPLACE FUNCTION public.silven_compute_nav_locked(
 )
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = ''
 AS $$
 DECLARE
   inv RECORD;
@@ -86,7 +87,7 @@ CREATE OR REPLACE FUNCTION public.silven_register_contribution(
 RETURNS JSONB
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = ''
 AS $$
 DECLARE
   v_cached JSONB;
@@ -204,7 +205,7 @@ CREATE OR REPLACE FUNCTION public.silven_register_withdrawal(
 RETURNS JSONB
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = ''
 AS $$
 DECLARE
   v_cached JSONB;
@@ -333,7 +334,7 @@ CREATE OR REPLACE FUNCTION public.silven_record_adjustment(
 RETURNS JSONB
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = ''
 AS $$
 DECLARE
   v_cached JSONB;
@@ -451,7 +452,7 @@ CREATE OR REPLACE FUNCTION public.silven_execute_monthly_close(
 RETURNS JSONB
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = ''
 AS $$
 DECLARE
   v_cached JSONB;

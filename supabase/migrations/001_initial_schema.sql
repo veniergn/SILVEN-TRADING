@@ -257,12 +257,12 @@ RETURNS BOOLEAN
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path = public
+SET search_path = ''
 AS $$
   SELECT EXISTS (
     SELECT 1
     FROM public.investors
-    WHERE auth_user_id = auth.uid()
+    WHERE auth_user_id = (SELECT auth.uid())
       AND role = 'admin'
   );
 $$;
@@ -272,11 +272,11 @@ RETURNS TEXT
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path = public
+SET search_path = ''
 AS $$
   SELECT id
   FROM public.investors
-  WHERE auth_user_id = auth.uid()
+  WHERE auth_user_id = (SELECT auth.uid())
   LIMIT 1;
 $$;
 
@@ -313,7 +313,7 @@ CREATE POLICY app_settings_select ON public.app_settings
 DROP POLICY IF EXISTS investors_select ON public.investors;
 CREATE POLICY investors_select ON public.investors
   FOR SELECT TO authenticated
-  USING (auth_user_id = auth.uid() OR public.is_admin());
+  USING (auth_user_id = (SELECT auth.uid()) OR public.is_admin());
 
 -- movements: investor sees ONLY own movements; admin sees all
 DROP POLICY IF EXISTS movements_select ON public.movements;
@@ -373,6 +373,25 @@ CREATE POLICY audit_log_admin_select ON public.audit_log
 
 -- Note: admin_security_state, admin_sessions, and idempotency_keys intentionally have
 -- NO authenticated/anon RLS policies -> strictly accessible via service_role only.
+REVOKE ALL ON TABLE public.admin_security_state FROM anon, authenticated;
+REVOKE ALL ON TABLE public.admin_sessions FROM anon, authenticated;
+REVOKE ALL ON TABLE public.idempotency_keys FROM anon, authenticated;
+
+-- Explicit minimal read grants for authenticated role (all filtered strictly by RLS above)
+GRANT SELECT ON TABLE
+  public.app_settings,
+  public.investors,
+  public.movements,
+  public.notifications,
+  public.period_allocations,
+  public.commission_history,
+  public.operations,
+  public.period_results,
+  public.locked_periods,
+  public.valuation_snapshots,
+  public.silven_ledger,
+  public.audit_log
+TO authenticated;
 
 -- ----------------------------------------------------------------------------
 -- 4. Supabase Realtime Publication
