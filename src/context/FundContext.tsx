@@ -12,7 +12,31 @@ import type {
 } from '../types/fund';
 
 const THEME_KEY = 'silven_trading_theme_v1';
+const SESSION_TOKEN_KEY = 'silven_auth_token_v1';
+const SESSION_REFRESH_KEY = 'silven_auth_refresh_v1';
 const ADMIN_INACTIVITY_MS = 5 * 60 * 1000;
+
+function readStoredSession(): { token: string | null; refreshToken: string | null } {
+  try {
+    return {
+      token: sessionStorage.getItem(SESSION_TOKEN_KEY),
+      refreshToken: sessionStorage.getItem(SESSION_REFRESH_KEY),
+    };
+  } catch {
+    return { token: null, refreshToken: null };
+  }
+}
+
+function saveStoredSession(token: string | null, refreshToken?: string | null): void {
+  try {
+    if (token) sessionStorage.setItem(SESSION_TOKEN_KEY, token);
+    else sessionStorage.removeItem(SESSION_TOKEN_KEY);
+    if (refreshToken) sessionStorage.setItem(SESSION_REFRESH_KEY, refreshToken);
+    else if (refreshToken === null) sessionStorage.removeItem(SESSION_REFRESH_KEY);
+  } catch {
+    // ignore
+  }
+}
 
 export type SyncStatus = 'synced' | 'syncing' | 'offline';
 
@@ -108,8 +132,8 @@ function loadInitialTheme(): boolean {
 }
 
 export const FundProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  // Security: Bearer session token and private financial data stay strictly in React memory
-  // (never stored unencrypted in localStorage or Service Worker cache).
+  // Security: Auth token is kept only in memory + sessionStorage (purged on logout).
+  // Private financial balances and records are never stored in localStorage.
   const [token, setToken] = useState<string | null>(null);
   const [user, setUser] = useState<AuthUser | null>(null);
   const [investorData, setInvestorData] = useState<InvestorDashboardData | null>(null);
@@ -117,6 +141,7 @@ export const FundProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [adminUnlocked, setAdminUnlocked] = useState<boolean>(false);
   const [pinModalOpen, setPinModalOpen] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(false);
+  const [restoringSession, setRestoringSession] = useState<boolean>(true);
   const [currentScreen, setCurrentScreen] = useState<ScreenId>('login');
   const [resumenTab, setResumenTab] = useState<ResumenTabId>('general');
   const [isDark, setIsDark] = useState<boolean>(loadInitialTheme);
@@ -421,18 +446,94 @@ export const FundProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, [adminUnlocked, lockAdminPanel, showToast]);
 
+  // Restore verified session on page reload (never trusts client-side claims without server /api/auth/me check)
+  useEffect(() => {
+    let active = true;
+    const restore = async () => {
+      const stored = readStoredSession();
+      if (!stored.token && !stored.refreshToken) {
+        if (active) setRestoringSession(false);
+        return;
+      }
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        if (active) setRestoringSession(false);
+        return;
+      }
+      try {
+        let activeToken = stored.token;
+        let me: { user: AuthUser; adminUnlocked: boolean } | null = null;
+
+        if (activeToken) {
+          try {
+            me = await apiRequest<{ user: AuthUser; adminUnlocked: boolean }>('/api/auth/me', {
+              token: activeToken,
+            });
+          } catch {
+            me = null;
+          }
+        }
+
+        if (!me && stored.refreshToken) {
+          try {
+            const refreshed = await apiRequest<{
+              token: string;
+              refreshToken?: string;
+              user: AuthUser;
+              adminUnlocked: boolean;
+            }>('/api/auth/refresh', {
+              method: 'POST',
+              body: { refreshToken: stored.refreshToken },
+            });
+            activeToken = refreshed.token;
+            saveStoredSession(refreshed.token, refreshed.refreshToken ?? stored.refreshToken);
+            me = { user: refreshed.user, adminUnlocked: refreshed.adminUnlocked };
+          } catch {
+            me = null;
+          }
+        }
+
+        if (!active) return;
+        if (me && activeToken) {
+          setToken(activeToken);
+          setUser(me.user);
+          setAdminUnlocked(me.adminUnlocked);
+          const dash = await apiRequest<InvestorDashboardData>('/api/investor/dashboard', {
+            token: activeToken,
+          });
+          if (!active) return;
+          setInvestorData(dash);
+          setLastSyncedAtUTC(new Date().toISOString());
+          setSyncStatus('synced');
+          setCurrentScreen('inicio');
+        } else {
+          saveStoredSession(null, null);
+        }
+      } catch {
+        saveStoredSession(null, null);
+      } finally {
+        if (active) setRestoringSession(false);
+      }
+    };
+    void restore();
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const login = async (email: string, password: string) => {
     ensureOnlineForMutation();
     setLoading(true);
     try {
       const res = await apiRequest<{
         token: string;
+        refreshToken?: string;
         user: AuthUser;
         adminUnlocked: boolean;
       }>('/api/auth/login', {
         method: 'POST',
         body: { email, password },
       });
+      saveStoredSession(res.token, res.refreshToken ?? null);
       setToken(res.token);
       setUser(res.user);
       setAdminUnlocked(false);
@@ -450,6 +551,7 @@ export const FundProvider: React.FC<{ children: React.ReactNode }> = ({ children
       await apiRequest('/api/auth/logout', { method: 'POST', token }).catch(() => {});
     }
     // Strict security cleanup: purge all private session/financial state from memory and temporary storage
+    saveStoredSession(null, null);
     try {
       sessionStorage.clear();
     } catch {
@@ -769,7 +871,7 @@ export const FundProvider: React.FC<{ children: React.ReactNode }> = ({ children
         adminData,
         adminUnlocked,
         pinModalOpen,
-        loading,
+        loading: loading || restoringSession,
         currentScreen,
         resumenTab,
         isDark,

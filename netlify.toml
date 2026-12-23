@@ -51,12 +51,9 @@
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
 
-# --- API Serverless en Netlify Functions (conectada a Supabase PostgreSQL) ---
-[[redirects]]
-  from = "/api/*"
-  to = "/.netlify/functions/api/:splat"
-  status = 200
-  force = true
+# --- API Serverless en Netlify Functions v2 ---
+# netlify/functions/api.ts declara `export const config = { path: '/api/*' }`,
+# enrutando automáticamente /api/* sin entrar en conflicto con el SPA fallback.
 
 # --- SPA Fallback para rutas del cliente ---
 [[redirects]]

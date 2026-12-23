@@ -94,13 +94,28 @@ function jsonResponse(data: unknown, status = 200, extraHeaders: Record<string, 
   });
 }
 
-function getAdminClient(): SupabaseClient {
+function getSupabaseEnv() {
   const url = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').trim();
-  const serviceKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  const serviceKey = (
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    process.env.SUPABASE_SECRET_KEY ||
+    ''
+  ).trim();
+  const anonKey = (
+    process.env.SUPABASE_ANON_KEY ||
+    process.env.VITE_SUPABASE_ANON_KEY ||
+    process.env.SUPABASE_PUBLISHABLE_KEY ||
+    process.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
+    ''
+  ).trim();
+  return { url, serviceKey, anonKey };
+}
+
+function getAdminClient(): SupabaseClient {
+  const { url, serviceKey } = getSupabaseEnv();
   if (!url || !serviceKey) {
-    throw new Error(
-      'Faltan variables de entorno SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY en el servidor.'
-    );
+    console.error('[SILVEN CLOUD API] Missing server Supabase URL or service_role/secret key.');
+    throw new Error('SERVICE_MISCONFIGURED');
   }
   return createClient(url, serviceKey, {
     auth: { autoRefreshToken: false, persistSession: false },
@@ -108,10 +123,10 @@ function getAdminClient(): SupabaseClient {
 }
 
 function getAnonClient(): SupabaseClient {
-  const url = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').trim();
-  const anonKey = (process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || '').trim();
+  const { url, anonKey } = getSupabaseEnv();
   if (!url || !anonKey) {
-    throw new Error('Faltan variables de entorno SUPABASE_URL y SUPABASE_ANON_KEY.');
+    console.error('[SILVEN CLOUD API] Missing Supabase URL or anon/publishable key.');
+    throw new Error('SERVICE_MISCONFIGURED');
   }
   return createClient(url, anonKey, {
     auth: { autoRefreshToken: false, persistSession: false },
@@ -525,8 +540,15 @@ export async function handleSupabaseApiRequest(req: Request): Promise<Response> 
   const method = req.method.toUpperCase();
 
   if (method === 'GET' && pathname === '/api/health') {
+    const { url, serviceKey, anonKey } = getSupabaseEnv();
     return jsonResponse(
-      { ok: true, service: 'silven-trading-cloud-api', mode: 'supabase', timestamp: new Date().toISOString() },
+      {
+        ok: true,
+        service: 'silven-trading-cloud-api',
+        mode: 'supabase',
+        configured: Boolean(url && serviceKey && anonKey),
+        timestamp: new Date().toISOString(),
+      },
       200,
       cors
     );
@@ -535,10 +557,13 @@ export async function handleSupabaseApiRequest(req: Request): Promise<Response> 
   let supabaseAdmin: SupabaseClient;
   try {
     supabaseAdmin = getAdminClient();
-  } catch (err) {
+  } catch {
     return jsonResponse(
-      { error: err instanceof Error ? err.message : 'Configuración de servidor incompleta.' },
-      500,
+      {
+        error: 'El servicio en la nube aún está completando su configuración. Contactá a Administración.',
+        code: 'SERVICE_MISCONFIGURED',
+      },
+      503,
       cors
     );
   }
@@ -557,19 +582,60 @@ export async function handleSupabaseApiRequest(req: Request): Promise<Response> 
     // ==================== AUTH ====================
     if (method === 'POST' && pathname === '/api/auth/login') {
       const { email, password } = await parseJson();
-      if (typeof email !== 'string' || typeof password !== 'string') {
-        return jsonResponse({ error: 'Ingresá correo electrónico y contraseña.' }, 400, cors);
+      if (typeof email !== 'string' || typeof password !== 'string' || !email.trim() || !password) {
+        return jsonResponse(
+          { error: 'Ingresá correo electrónico y contraseña.', code: 'VALIDATION_ERROR' },
+          400,
+          cors
+        );
       }
       const cleanEmail = email.trim().toLowerCase();
-      const anonClient = getAnonClient();
+      let anonClient: SupabaseClient;
+      try {
+        anonClient = getAnonClient();
+      } catch {
+        return jsonResponse(
+          {
+            error: 'El servicio en la nube aún está completando su configuración. Contactá a Administración.',
+            code: 'SERVICE_MISCONFIGURED',
+          },
+          503,
+          cors
+        );
+      }
+
       const { data: signInData, error: signInErr } = await anonClient.auth.signInWithPassword({
         email: cleanEmail,
         password,
       });
 
       if (signInErr || !signInData.session || !signInData.user) {
+        const errMsg = (signInErr?.message || '').toLowerCase();
+        if (errMsg.includes('email not confirmed')) {
+          return jsonResponse(
+            {
+              error: 'Tu cuenta aún requiere confirmación de correo. Contactá a Administración.',
+              code: 'ACCOUNT_UNCONFIRMED',
+            },
+            403,
+            cors
+          );
+        }
+        if (errMsg.includes('fetch failed') || errMsg.includes('network')) {
+          return jsonResponse(
+            {
+              error: 'No se pudo conectar con el servicio de autenticación. Intentá nuevamente en unos minutos.',
+              code: 'AUTH_SERVICE_UNAVAILABLE',
+            },
+            503,
+            cors
+          );
+        }
         return jsonResponse(
-          { error: 'Credenciales incorrectas. Verificá tu correo y contraseña.' },
+          {
+            error: 'Correo electrónico o contraseña incorrectos. Verificá tus datos e intentá nuevamente.',
+            code: 'INVALID_CREDENTIALS',
+          },
           401,
           cors
         );
@@ -596,7 +662,10 @@ export async function handleSupabaseApiRequest(req: Request): Promise<Response> 
 
       if (!inv) {
         return jsonResponse(
-          { error: 'Tu usuario autenticado no tiene perfil de inversor habilitado por Administración.' },
+          {
+            error: 'Tu cuenta no está autorizada para operar en SILVEN TRADING. Contactá a Administración.',
+            code: 'ACCOUNT_UNAUTHORIZED',
+          },
           403,
           cors
         );
@@ -616,6 +685,50 @@ export async function handleSupabaseApiRequest(req: Request): Promise<Response> 
           },
           adminUnlocked: false,
           adminRemainingSeconds: 0,
+        },
+        200,
+        cors
+      );
+    }
+
+    if (method === 'POST' && pathname === '/api/auth/refresh') {
+      const { refreshToken } = await parseJson();
+      if (typeof refreshToken !== 'string' || !refreshToken.trim()) {
+        return jsonResponse({ error: 'Sesión expirada. Iniciá sesión nuevamente.', code: 'SESSION_EXPIRED' }, 401, cors);
+      }
+      const anonClient = getAnonClient();
+      const { data: refData, error: refErr } = await anonClient.auth.refreshSession({
+        refresh_token: refreshToken.trim(),
+      });
+      if (refErr || !refData.session || !refData.user) {
+        return jsonResponse({ error: 'Sesión expirada. Iniciá sesión nuevamente.', code: 'SESSION_EXPIRED' }, 401, cors);
+      }
+      const { data: inv } = await supabaseAdmin
+        .from('investors')
+        .select('*')
+        .eq('auth_user_id', refData.user.id)
+        .maybeSingle();
+      if (!inv) {
+        return jsonResponse({ error: 'Cuenta no autorizada.', code: 'ACCOUNT_UNAUTHORIZED' }, 403, cors);
+      }
+      const remaining =
+        inv.role === 'admin'
+          ? await getAdminRemainingSeconds(supabaseAdmin, refData.user.id)
+          : 0;
+      return jsonResponse(
+        {
+          token: refData.session.access_token,
+          refreshToken: refData.session.refresh_token,
+          user: {
+            id: inv.id,
+            name: inv.name,
+            firstName: inv.first_name,
+            email: inv.email,
+            role: inv.role,
+            category: inv.category,
+          },
+          adminUnlocked: inv.role === 'admin' && remaining > 0,
+          adminRemainingSeconds: remaining,
         },
         200,
         cors

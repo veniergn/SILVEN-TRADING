@@ -68,19 +68,57 @@ export async function apiRequest<T>(
     });
   } catch {
     throw new ApiError(
-      'Sin conexión a internet o servidor inaccesible. Reintentá cuando recuperes conexión.',
+      'No se pudo conectar con el servidor. Verificá tu conexión a internet e intentá nuevamente.',
       0,
       { code: 'OFFLINE_NETWORK' }
     );
   }
 
-  const data = await res.json().catch(() => ({}));
+  const contentType = (res.headers.get('content-type') || '').toLowerCase();
+  const isJson = contentType.includes('application/json');
+  const data = isJson ? await res.json().catch(() => null) : null;
+
   if (!res.ok) {
-    throw new ApiError(data?.error || 'Error al procesar la solicitud.', res.status, {
+    // Distinguish non-JSON gateway/404 responses (e.g. unrouted API endpoint or outage)
+    if (!isJson || data === null) {
+      if (res.status === 404 || res.status === 502 || res.status === 503 || res.status === 504) {
+        throw new ApiError(
+          'El servicio de autenticación no está disponible en este momento. Intentá nuevamente en unos minutos.',
+          res.status,
+          { code: 'BACKEND_UNAVAILABLE' }
+        );
+      }
+      throw new ApiError(
+        'No se recibió una respuesta válida del servidor. Intentá nuevamente.',
+        res.status,
+        { code: 'INVALID_SERVER_RESPONSE' }
+      );
+    }
+
+    const fallbackByStatus =
+      res.status === 401
+        ? 'Correo electrónico o contraseña incorrectos. Verificá tus datos e intentá nuevamente.'
+        : res.status === 403
+        ? 'Tu cuenta no está autorizada para acceder a esta sección.'
+        : res.status === 429
+        ? 'Demasiados intentos fallidos. Esperá unos minutos antes de reintentar.'
+        : res.status === 503
+        ? 'El servicio en la nube no está disponible temporalmente. Intentá nuevamente en unos minutos.'
+        : 'No se pudo completar la operación. Intentá nuevamente.';
+
+    throw new ApiError(data?.error || fallbackByStatus, res.status, {
       code: data?.code,
       remainingAttempts: data?.remainingAttempts,
       remainingSeconds: data?.remainingSeconds,
     });
+  }
+
+  if (!isJson || data === null) {
+    throw new ApiError(
+      'Respuesta inesperada del servidor de autenticación.',
+      res.status,
+      { code: 'INVALID_SERVER_RESPONSE' }
+    );
   }
 
   return data as T;
