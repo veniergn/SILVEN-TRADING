@@ -1414,3 +1414,135 @@ export function recordAdjustmentMovement(
     return updatedTarget;
   });
 }
+
+export function updateInvestorValuesDirect(
+  db: DatabaseSync,
+  investorId: string,
+  params: {
+    name?: string;
+    initialCapitalARS?: number;
+    totalContributionsARS?: number;
+    totalWithdrawalsARS?: number;
+    currentBalanceARS?: number;
+    commissionRate?: number;
+    note?: string;
+  }
+) {
+  return runInTransaction(db, () => {
+    const snapshot = computeFundSnapshot(db);
+    const target = snapshot.investors.find((i) => i.id === investorId);
+    if (!target) throw new Error('Inversor no encontrado.');
+
+    const nextName =
+      typeof params.name === 'string' && params.name.trim().length >= 2
+        ? params.name.trim().slice(0, 120)
+        : target.name;
+    const nextFirstName = nextName.split(' ')[0] || nextName;
+    const nextInitialCapital =
+      params.initialCapitalARS !== undefined ? round2(params.initialCapitalARS) : target.initialCapitalARS;
+    const nextTotalContributions =
+      params.totalContributionsARS !== undefined
+        ? round2(params.totalContributionsARS)
+        : target.totalContributionsARS;
+    const nextTotalWithdrawals =
+      params.totalWithdrawalsARS !== undefined
+        ? round2(params.totalWithdrawalsARS)
+        : target.totalWithdrawalsARS;
+    const desiredBalance =
+      params.currentBalanceARS !== undefined ? round2(params.currentBalanceARS) : target.currentBalanceARS;
+    const nextCommRate =
+      params.commissionRate !== undefined
+        ? Math.max(0, Math.min(100, round2(params.commissionRate)))
+        : target.commissionRate;
+    const note =
+      typeof params.note === 'string' && params.note.trim()
+        ? params.note.trim().slice(0, 240)
+        : 'Actualización directa de valores desde Administración';
+
+    if (
+      !Number.isFinite(nextInitialCapital) || nextInitialCapital < 0 ||
+      !Number.isFinite(nextTotalContributions) || nextTotalContributions < 0 ||
+      !Number.isFinite(nextTotalWithdrawals) || nextTotalWithdrawals < 0 ||
+      !Number.isFinite(desiredBalance) || desiredBalance < 0
+    ) {
+      throw new Error('Ingresá valores numéricos válidos mayores o iguales a 0.');
+    }
+
+    const nowIso = new Date().toISOString();
+    const dateLabel = formatDateLabelServer(nowIso);
+    const movDate = nowIso.slice(0, 10);
+
+    let provisionalNetKept = target.provisionalNetGainARS;
+    let nextFinalizedBalance = round2(desiredBalance - provisionalNetKept);
+    if (nextFinalizedBalance < 0) {
+      db.prepare(`
+        UPDATE period_allocations
+        SET gross_gain_ars = 0, estimated_fee_ars = 0, net_gain_ars = 0
+        WHERE investor_id = ? AND period_id IN (SELECT id FROM period_results WHERE status = 'provisional')
+      `).run(investorId);
+      provisionalNetKept = 0;
+      nextFinalizedBalance = desiredBalance;
+    }
+
+    const netInvested = Math.max(0, round2(nextTotalContributions - nextTotalWithdrawals));
+    const nextTotalNetGain = round2(desiredBalance - netInvested);
+    const nextFinalizedNetGain = round2(nextTotalNetGain - provisionalNetKept);
+    const nextFinalizedGrossGain = round2(nextFinalizedNetGain + target.finalizedFeesPaidARS);
+    const nextHWM = round2(Math.max(netInvested, desiredBalance));
+    const navPerUnit =
+      snapshot.totalUnits > 0 && snapshot.summary.totalCapitalManagedARS > 0
+        ? snapshot.summary.totalCapitalManagedARS / snapshot.totalUnits
+        : 1;
+    const nextUnits = navPerUnit > 0 ? desiredBalance / navPerUnit : desiredBalance;
+
+    db.prepare(`
+      UPDATE investors
+      SET name = ?, first_name = ?, commission_rate = ?,
+          initial_capital_ars = ?, total_contributions_ars = ?, total_withdrawals_ars = ?,
+          finalized_balance_ars = ?, finalized_gross_gain_ars = ?, finalized_net_gain_ars = ?,
+          high_water_mark_ars = ?, units = ?
+      WHERE id = ?
+    `).run(
+      nextName, nextFirstName, nextCommRate,
+      nextInitialCapital, nextTotalContributions, nextTotalWithdrawals,
+      nextFinalizedBalance, nextFinalizedGrossGain, nextFinalizedNetGain,
+      nextHWM, nextUnits, investorId
+    );
+
+    const deltaBalance = round2(desiredBalance - target.currentBalanceARS);
+    if (deltaBalance !== 0) {
+      db.prepare(`
+        INSERT INTO movements (
+          id, investor_id, kind, icon, title, subtitle, amount_ars, resulting_balance_ars,
+          movement_date, status, valuation_before_ars, created_at
+        ) VALUES (?, ?, 'ajuste', 'tune', 'Actualización de saldo desde Administración', ?, ?, ?, ?, 'final', ?, ?)
+      `).run(
+        `mov-edit-${Date.now()}-${investorId}`,
+        investorId,
+        `${dateLabel} · ${note}`,
+        deltaBalance,
+        desiredBalance,
+        movDate,
+        snapshot.summary.totalCapitalManagedARS,
+        nowIso
+      );
+    }
+
+    const after = computeFundSnapshot(db);
+    const updated = after.investors.find((i) => i.id === investorId)!;
+
+    db.prepare(`
+      INSERT INTO audit_log (id, action, title, details, date_label, author, created_at)
+      VALUES (?, 'EDICION_VALORES', ?, ?, ?, 'Administrador', ?)
+    `).run(
+      `aud-edit-${Date.now()}-${investorId}`,
+      `Valores actualizados: ${updated.name} (${formatARSServer(updated.currentBalanceARS)})`,
+      `${note} · Saldo: ${formatARSServer(target.currentBalanceARS)} → ${formatARSServer(updated.currentBalanceARS)}.`,
+      dateLabel,
+      nowIso
+    );
+
+    setSetting(db, 'last_updated_at', nowIso);
+    return updated;
+  });
+}

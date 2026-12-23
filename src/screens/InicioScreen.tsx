@@ -14,6 +14,7 @@ import {
 
 export const InicioScreen: React.FC = () => {
   const {
+    user,
     investorData,
     isDark,
     balanceVisible,
@@ -22,6 +23,7 @@ export const InicioScreen: React.FC = () => {
     toggleDark,
     toggleBalanceVisible,
   } = useFund();
+  const isAdmin = user?.role === 'admin';
 
   const openMenuDrawer = useContext(MenuDrawerContext);
   const [selectedSlice, setSelectedSlice] = useState<'own' | 'rest'>('own');
@@ -72,21 +74,23 @@ export const InicioScreen: React.FC = () => {
             </span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => navigateTo('notificaciones')}
-            aria-label="Notificaciones"
-            className="relative inline-flex items-center justify-center w-10 h-10 rounded-full text-light-on-surface dark:text-dark-on-surface active:scale-95 transition-transform duration-100"
-          >
-            <span className="material-symbols-outlined text-[22px]">notifications</span>
-            {unreadCount > 0 && (
-              <span
-                role="status"
-                aria-label="Nuevas notificaciones"
-                className="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-brand-red ring-2 ring-light-surface dark:ring-dark-surface"
-              />
-            )}
-          </button>
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => navigateTo('notificaciones')}
+              aria-label="Notificaciones"
+              className="relative inline-flex items-center justify-center w-10 h-10 rounded-full text-light-on-surface dark:text-dark-on-surface active:scale-95 transition-transform duration-100"
+            >
+              <span className="material-symbols-outlined text-[22px]">notifications</span>
+              {unreadCount > 0 && (
+                <span
+                  role="status"
+                  aria-label="Nuevas notificaciones"
+                  className="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-brand-red ring-2 ring-light-surface dark:ring-dark-surface"
+                />
+              )}
+            </button>
+          )}
         </div>
       </header>
 
@@ -101,19 +105,21 @@ export const InicioScreen: React.FC = () => {
               Estado privado de tu inversión · Última actualización: {formatDateTimeAR(fundContext.lastUpdatedAt)}
             </p>
           </div>
-          <div className="hidden lg:flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => navigateTo('notificaciones')}
-              className="relative inline-flex items-center justify-center w-11 h-11 rounded-full bg-light-surface dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline text-light-on-surface dark:text-dark-on-surface hover:border-brand-green transition-colors"
-              aria-label="Ver notificaciones"
-            >
-              <span className="material-symbols-outlined text-[20px]">notifications</span>
-              {unreadCount > 0 && (
-                <span className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-brand-red" />
-              )}
-            </button>
-          </div>
+          {isAdmin && (
+            <div className="hidden lg:flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => navigateTo('notificaciones')}
+                className="relative inline-flex items-center justify-center w-11 h-11 rounded-full bg-light-surface dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline text-light-on-surface dark:text-dark-on-surface hover:border-brand-green transition-colors"
+                aria-label="Ver notificaciones"
+              >
+                <span className="material-symbols-outlined text-[20px]">notifications</span>
+                {unreadCount > 0 && (
+                  <span className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-brand-red" />
+                )}
+              </button>
+            </div>
+          )}
         </section>
 
         {/* Hero Dark Green Gradient Card */}
@@ -259,60 +265,62 @@ export const InicioScreen: React.FC = () => {
           )}
         </section>
 
-        {/* 4 Quick Actions */}
-        <section className="card-stagger-2 grid grid-cols-4 gap-2 lg:gap-4" aria-label="Accesos rápidos">
-          <button
-            type="button"
-            onClick={() => navigateTo('resumen', { resumenTab: 'general' })}
-            className="flex flex-col items-center justify-center gap-1.5 py-3 px-1 rounded-2xl bg-light-surface dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline shadow-xs hover:border-brand-green active:scale-95 transition-all duration-100"
-          >
-            <span className="material-symbols-outlined text-[22px] text-light-secondary dark:text-dark-secondary">
-              bar_chart
-            </span>
-            <span className="text-xs font-medium text-light-on-surface dark:text-dark-on-surface">
-              Resumen
-            </span>
-          </button>
+        {/* 4 Quick Actions (Administrator only — regular investors only see their values screen) */}
+        {isAdmin && (
+          <section className="card-stagger-2 grid grid-cols-4 gap-2 lg:gap-4" aria-label="Accesos rápidos">
+            <button
+              type="button"
+              onClick={() => navigateTo('resumen', { resumenTab: 'general' })}
+              className="flex flex-col items-center justify-center gap-1.5 py-3 px-1 rounded-2xl bg-light-surface dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline shadow-xs hover:border-brand-green active:scale-95 transition-all duration-100"
+            >
+              <span className="material-symbols-outlined text-[22px] text-light-secondary dark:text-dark-secondary">
+                bar_chart
+              </span>
+              <span className="text-xs font-medium text-light-on-surface dark:text-dark-on-surface">
+                Resumen
+              </span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => navigateTo('operaciones')}
-            className="flex flex-col items-center justify-center gap-1.5 py-3 px-1 rounded-2xl bg-light-surface dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline shadow-xs hover:border-brand-green active:scale-95 transition-all duration-100"
-          >
-            <span className="material-symbols-outlined text-[22px] text-light-secondary dark:text-dark-secondary">
-              swap_vert
-            </span>
-            <span className="text-xs font-medium text-light-on-surface dark:text-dark-on-surface">
-              Operaciones
-            </span>
-          </button>
+            <button
+              type="button"
+              onClick={() => navigateTo('operaciones')}
+              className="flex flex-col items-center justify-center gap-1.5 py-3 px-1 rounded-2xl bg-light-surface dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline shadow-xs hover:border-brand-green active:scale-95 transition-all duration-100"
+            >
+              <span className="material-symbols-outlined text-[22px] text-light-secondary dark:text-dark-secondary">
+                swap_vert
+              </span>
+              <span className="text-xs font-medium text-light-on-surface dark:text-dark-on-surface">
+                Operaciones
+              </span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => navigateTo('resumen', { resumenTab: 'rendimiento' })}
-            className="flex flex-col items-center justify-center gap-1.5 py-3 px-1 rounded-2xl bg-light-surface dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline shadow-xs hover:border-brand-green active:scale-95 transition-all duration-100"
-          >
-            <span className="material-symbols-outlined text-[22px] text-light-secondary dark:text-dark-secondary">
-              pie_chart
-            </span>
-            <span className="text-xs font-medium text-light-on-surface dark:text-dark-on-surface">
-              Rendimiento
-            </span>
-          </button>
+            <button
+              type="button"
+              onClick={() => navigateTo('resumen', { resumenTab: 'rendimiento' })}
+              className="flex flex-col items-center justify-center gap-1.5 py-3 px-1 rounded-2xl bg-light-surface dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline shadow-xs hover:border-brand-green active:scale-95 transition-all duration-100"
+            >
+              <span className="material-symbols-outlined text-[22px] text-light-secondary dark:text-dark-secondary">
+                pie_chart
+              </span>
+              <span className="text-xs font-medium text-light-on-surface dark:text-dark-on-surface">
+                Rendimiento
+              </span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => navigateTo('reportes')}
-            className="flex flex-col items-center justify-center gap-1.5 py-3 px-1 rounded-2xl bg-light-surface dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline shadow-xs hover:border-brand-green active:scale-95 transition-all duration-100"
-          >
-            <span className="material-symbols-outlined text-[22px] text-light-secondary dark:text-dark-secondary">
-              description
-            </span>
-            <span className="text-xs font-medium text-light-on-surface dark:text-dark-on-surface">
-              Reportes
-            </span>
-          </button>
-        </section>
+            <button
+              type="button"
+              onClick={() => navigateTo('reportes')}
+              className="flex flex-col items-center justify-center gap-1.5 py-3 px-1 rounded-2xl bg-light-surface dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline shadow-xs hover:border-brand-green active:scale-95 transition-all duration-100"
+            >
+              <span className="material-symbols-outlined text-[22px] text-light-secondary dark:text-dark-secondary">
+                description
+              </span>
+              <span className="text-xs font-medium text-light-on-surface dark:text-dark-on-surface">
+                Reportes
+              </span>
+            </button>
+          </section>
+        )}
 
         {/* Responsive 2-column grid on desktop for Performance & Private Share */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6">

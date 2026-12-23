@@ -12,6 +12,7 @@ import {
 interface SupaInvestorRow {
   id: string;
   auth_user_id: string | null;
+  username?: string | null;
   name: string;
   first_name: string;
   email: string;
@@ -388,6 +389,7 @@ async function computeCloudSnapshot(supabaseAdmin: SupabaseClient) {
 
     return {
       id: inv.id,
+      username: inv.username || null,
       name: inv.name,
       firstName: inv.first_name,
       email: inv.email,
@@ -1121,18 +1123,21 @@ export async function handleSupabaseApiRequest(req: Request): Promise<Response> 
             unread: Boolean(n.unread),
             tone: n.tone,
           })),
-          operations: (opsRes.data || []).map((o) => ({
-            id: o.id,
-            asset: o.asset,
-            icon: o.icon,
-            dateLabel: o.date_label,
-            timeLabel: o.time_label,
-            typeLabel: o.type_label,
-            status: o.status,
-            capitalARS: num(o.capital_ars),
-            resultARS: num(o.result_ars),
-            resultPct: num(o.result_pct),
-          })),
+          operations:
+            actor.role === 'admin'
+              ? (opsRes.data || []).map((o) => ({
+                  id: o.id,
+                  asset: o.asset,
+                  icon: o.icon,
+                  dateLabel: o.date_label,
+                  timeLabel: o.time_label,
+                  typeLabel: o.type_label,
+                  status: o.status,
+                  capitalARS: num(o.capital_ars),
+                  resultARS: num(o.result_ars),
+                  resultPct: num(o.result_pct),
+                }))
+              : [],
         },
         200,
         cors
@@ -1658,6 +1663,201 @@ export async function handleSupabaseApiRequest(req: Request): Promise<Response> 
         });
         if (error) return jsonResponse({ error: error.message }, 400, cors);
         return jsonResponse(data, 200, cors);
+      }
+
+      const valuesMatch = pathname.match(/^\/api\/admin\/investors\/([^/]+)\/values$/);
+      if (method === 'PATCH' && valuesMatch) {
+        const invId = decodeURIComponent(valuesMatch[1]);
+        const body = await parseJson();
+
+        const snapshot = await computeCloudSnapshot(supabaseAdmin);
+        const target = snapshot.investors.find((i) => i.id === invId);
+        if (!target) {
+          return jsonResponse({ error: 'Inversor no encontrado.' }, 404, cors);
+        }
+
+        const nextName =
+          typeof body.name === 'string' && body.name.trim().length >= 2
+            ? body.name.trim().slice(0, 120)
+            : target.name;
+        const nextFirstName = nextName.split(' ')[0] || nextName;
+        const nextUsername =
+          typeof body.username === 'string' && body.username.trim().length >= 2
+            ? body.username.trim().toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, 40)
+            : target.username || null;
+
+        const nextInitialCapital =
+          body.initialCapitalARS !== undefined ? round2(Number(body.initialCapitalARS)) : target.initialCapitalARS;
+        const nextTotalContributions =
+          body.totalContributionsARS !== undefined
+            ? round2(Number(body.totalContributionsARS))
+            : target.totalContributionsARS;
+        const nextTotalWithdrawals =
+          body.totalWithdrawalsARS !== undefined
+            ? round2(Number(body.totalWithdrawalsARS))
+            : target.totalWithdrawalsARS;
+        const desiredBalance =
+          body.currentBalanceARS !== undefined ? round2(Number(body.currentBalanceARS)) : target.currentBalanceARS;
+        const nextCommRate =
+          body.commissionRate !== undefined ? round2(Number(body.commissionRate)) : target.commissionRate;
+        const note =
+          typeof body.note === 'string' && body.note.trim()
+            ? body.note.trim().slice(0, 240)
+            : 'Actualización directa de valores desde Administración';
+
+        if (
+          !Number.isFinite(nextInitialCapital) || nextInitialCapital < 0 ||
+          !Number.isFinite(nextTotalContributions) || nextTotalContributions < 0 ||
+          !Number.isFinite(nextTotalWithdrawals) || nextTotalWithdrawals < 0 ||
+          !Number.isFinite(desiredBalance) || desiredBalance < 0 ||
+          !Number.isFinite(nextCommRate) || nextCommRate < 0 || nextCommRate > 100
+        ) {
+          return jsonResponse({ error: 'Ingresá valores numéricos válidos mayores o iguales a 0.' }, 400, cors);
+        }
+
+        if (nextUsername && nextUsername !== (target.username || '').toLowerCase()) {
+          const { data: dupUser } = await supabaseAdmin
+            .from('investors')
+            .select('id')
+            .ilike('username', nextUsername)
+            .neq('id', invId)
+            .maybeSingle();
+          if (dupUser) {
+            return jsonResponse({ error: `El usuario "${nextUsername}" ya está asignado a otra cuenta.` }, 400, cors);
+          }
+        }
+
+        const nowIso = new Date().toISOString();
+        const dateLabel = formatDateLabel(nowIso);
+        const movDate = nowIso.slice(0, 10);
+
+        let provisionalNetKept = target.provisionalNetGainARS;
+        let nextFinalizedBalance = round2(desiredBalance - provisionalNetKept);
+
+        // If target balance is below open provisional gain, zero investor's provisional allocations so balance matches cleanly
+        if (nextFinalizedBalance < 0) {
+          const { data: openPeriods } = await supabaseAdmin
+            .from('period_results')
+            .select('id')
+            .eq('status', 'provisional');
+          const openIds = (openPeriods || []).map((p) => p.id);
+          if (openIds.length > 0) {
+            await supabaseAdmin
+              .from('period_allocations')
+              .update({ gross_gain_ars: 0, estimated_fee_ars: 0, net_gain_ars: 0 })
+              .eq('investor_id', invId)
+              .in('period_id', openIds);
+          }
+          provisionalNetKept = 0;
+          nextFinalizedBalance = desiredBalance;
+        }
+
+        const netInvested = Math.max(0, round2(nextTotalContributions - nextTotalWithdrawals));
+        const nextTotalNetGain = round2(desiredBalance - netInvested);
+        const nextFinalizedNetGain = round2(nextTotalNetGain - provisionalNetKept);
+        const nextFinalizedGrossGain = round2(nextFinalizedNetGain + target.finalizedFeesPaidARS);
+        const nextHWM = round2(Math.max(netInvested, desiredBalance));
+
+        const navPerUnit =
+          snapshot.totalUnits > 0 && snapshot.summary.totalCapitalManagedARS > 0
+            ? snapshot.summary.totalCapitalManagedARS / snapshot.totalUnits
+            : 1;
+        const nextUnits = navPerUnit > 0 ? Math.round((desiredBalance / navPerUnit) * 1e8) / 1e8 : desiredBalance;
+
+        const { error: updErr } = await supabaseAdmin
+          .from('investors')
+          .update({
+            name: nextName,
+            first_name: nextFirstName,
+            username: nextUsername,
+            commission_rate: nextCommRate,
+            initial_capital_ars: nextInitialCapital,
+            total_contributions_ars: nextTotalContributions,
+            total_withdrawals_ars: nextTotalWithdrawals,
+            finalized_balance_ars: nextFinalizedBalance,
+            finalized_gross_gain_ars: nextFinalizedGrossGain,
+            finalized_net_gain_ars: nextFinalizedNetGain,
+            high_water_mark_ars: nextHWM,
+            units: nextUnits,
+            updated_at: nowIso,
+          })
+          .eq('id', invId);
+
+        if (updErr) {
+          return jsonResponse({ error: updErr.message }, 400, cors);
+        }
+
+        const deltaBalance = round2(desiredBalance - target.currentBalanceARS);
+        if (deltaBalance !== 0) {
+          await supabaseAdmin.from('movements').insert({
+            id: `mov-edit-${Date.now()}-${invId}`,
+            investor_id: invId,
+            kind: 'ajuste',
+            icon: 'tune',
+            title: 'Actualización de saldo desde Administración',
+            subtitle: `${dateLabel} · ${note}`,
+            amount_ars: deltaBalance,
+            resulting_balance_ars: desiredBalance,
+            movement_date: movDate,
+            status: 'final',
+            valuation_before_ars: snapshot.summary.totalCapitalManagedARS,
+            created_by: admin.investorId,
+            created_at: nowIso,
+          });
+          await supabaseAdmin.from('notifications').insert({
+            id: `notif-edit-${Date.now()}-${invId}`,
+            investor_id: invId,
+            icon: 'account_balance_wallet',
+            title: 'Se actualizaron tus valores',
+            message: `Tu saldo actualizado es de ${formatARS(desiredBalance)} ARS.`,
+            time_label: dateLabel,
+            unread: true,
+            tone: deltaBalance >= 0 ? 'positive' : 'neutral',
+            created_at: nowIso,
+          });
+        }
+
+        const after = await computeCloudSnapshot(supabaseAdmin);
+        const updatedInv = after.investors.find((i) => i.id === invId)!;
+
+        await supabaseAdmin.from('audit_log').insert({
+          id: `aud-edit-${Date.now()}-${invId}`,
+          action: 'EDICION_VALORES',
+          title: `Valores actualizados: ${updatedInv.name} (${formatARS(updatedInv.currentBalanceARS)})`,
+          details: `${note} · Saldo: ${formatARS(target.currentBalanceARS)} → ${formatARS(updatedInv.currentBalanceARS)} · Aportes: ${formatARS(nextTotalContributions)}.`,
+          date_label: dateLabel,
+          author: 'Administrador',
+          actor_id: admin.investorId,
+          actor_email: admin.email,
+          actor_role: admin.role,
+          entity_type: 'investor',
+          entity_id: invId,
+          before_state: {
+            name: target.name,
+            username: target.username,
+            initialCapitalARS: target.initialCapitalARS,
+            totalContributionsARS: target.totalContributionsARS,
+            totalWithdrawalsARS: target.totalWithdrawalsARS,
+            currentBalanceARS: target.currentBalanceARS,
+            commissionRate: target.commissionRate,
+          },
+          after_state: {
+            name: updatedInv.name,
+            username: updatedInv.username,
+            initialCapitalARS: updatedInv.initialCapitalARS,
+            totalContributionsARS: updatedInv.totalContributionsARS,
+            totalWithdrawalsARS: updatedInv.totalWithdrawalsARS,
+            currentBalanceARS: updatedInv.currentBalanceARS,
+            commissionRate: updatedInv.commissionRate,
+          },
+          created_at: nowIso,
+        });
+
+        await supabaseAdmin
+          .from('app_settings')
+          .upsert({ key: 'last_updated_at', value: nowIso, is_public: true, updated_at: nowIso });
+
+        return jsonResponse({ ok: true, investor: updatedInv }, 200, cors);
       }
 
       const commMatch = pathname.match(/^\/api\/admin\/investors\/([^/]+)\/commission$/);

@@ -7,6 +7,7 @@ export type AdminActionType =
   | 'aporte'
   | 'retiro'
   | 'ajuste'
+  | 'editar_valores'
   | 'inversor'
   | 'comision_inversor'
   | 'silven_tesoreria'
@@ -32,6 +33,7 @@ export const AdminActionModal: React.FC<AdminActionModalProps> = ({
     recordWithdrawal,
     recordAdjustment,
     updateInvestorCommission,
+    updateInvestorValues,
     recordSilvenTreasury,
     updateExchangeRate,
     changeAdminPin,
@@ -48,6 +50,14 @@ export const AdminActionModal: React.FC<AdminActionModalProps> = ({
   const [newPassword, setNewPassword] = useState('');
   const [newCategory, setNewCategory] = useState<'external' | 'founder'>('external');
   const [commissionRate, setCommissionRate] = useState('60');
+
+  // Edit investor direct values fields
+  const [editName, setEditName] = useState('');
+  const [editUsername, setEditUsername] = useState('');
+  const [editInitialCapital, setEditInitialCapital] = useState('');
+  const [editTotalContributions, setEditTotalContributions] = useState('');
+  const [editTotalWithdrawals, setEditTotalWithdrawals] = useState('');
+  const [editCurrentBalance, setEditCurrentBalance] = useState('');
 
   // SILVEN treasury
   const [treasuryAction, setTreasuryAction] = useState<'withdraw' | 'reinvest'>('withdraw');
@@ -74,7 +84,16 @@ export const AdminActionModal: React.FC<AdminActionModalProps> = ({
     setNewPin('');
     setConfirmPin('');
 
-    if (action === 'comision_inversor' && selectedInvestor) {
+    if (action === 'editar_valores' && selectedInvestor) {
+      setInvestorId(selectedInvestor.id);
+      setEditName(selectedInvestor.name);
+      setEditUsername(selectedInvestor.username || '');
+      setEditInitialCapital(String(selectedInvestor.initialCapitalARS));
+      setEditTotalContributions(String(selectedInvestor.totalContributionsARS));
+      setEditTotalWithdrawals(String(selectedInvestor.totalWithdrawalsARS));
+      setEditCurrentBalance(String(selectedInvestor.currentBalanceARS));
+      setCommissionRate(String(selectedInvestor.commissionRate));
+    } else if (action === 'comision_inversor' && selectedInvestor) {
       setInvestorId(selectedInvestor.id);
       setCommissionRate(String(selectedInvestor.commissionRate));
     } else if (adminData.investors[0]) {
@@ -93,6 +112,7 @@ export const AdminActionModal: React.FC<AdminActionModalProps> = ({
     aporte: 'Registrar aporte',
     retiro: 'Registrar retiro',
     ajuste: 'Movimiento de ajuste auditable',
+    editar_valores: 'Editar valores del usuario',
     inversor: 'Agregar inversor',
     comision_inversor: 'Condición de comisión individual',
     silven_tesoreria: 'Movimiento cuenta SILVEN TRADING',
@@ -128,6 +148,31 @@ export const AdminActionModal: React.FC<AdminActionModalProps> = ({
           throw new Error('Ingresá un motivo detallado (mínimo 8 caracteres) para auditoría.');
         }
         await recordAdjustment({ investorId, amountARS: val, reason: note.trim(), date });
+      } else if (action === 'editar_valores') {
+        const initCap = parseFloat(editInitialCapital);
+        const totContrib = parseFloat(editTotalContributions);
+        const totWd = parseFloat(editTotalWithdrawals);
+        const curBal = parseFloat(editCurrentBalance);
+        const rate = parseFloat(commissionRate);
+        if (
+          Number.isNaN(initCap) || initCap < 0 ||
+          Number.isNaN(totContrib) || totContrib < 0 ||
+          Number.isNaN(totWd) || totWd < 0 ||
+          Number.isNaN(curBal) || curBal < 0 ||
+          Number.isNaN(rate) || rate < 0 || rate > 100
+        ) {
+          throw new Error('Verificá que todos los valores sean números válidos (>= 0).');
+        }
+        await updateInvestorValues(investorId, {
+          name: editName.trim() || undefined,
+          username: editUsername.trim() || undefined,
+          initialCapitalARS: initCap,
+          totalContributionsARS: totContrib,
+          totalWithdrawalsARS: totWd,
+          currentBalanceARS: curBal,
+          commissionRate: rate,
+          note: note.trim() || 'Actualización directa de valores desde Administración',
+        });
       } else if (action === 'inversor') {
         const cap = parseFloat(amount);
         const rate = newCategory === 'founder' ? 0 : parseFloat(commissionRate);
@@ -331,6 +376,161 @@ export const AdminActionModal: React.FC<AdminActionModalProps> = ({
               </div>
               <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 Este movimiento no sobrescribe cierres pasados: queda registrado de forma inmutable en el historial de auditoría y notifica al inversor.
+              </p>
+            </>
+          )}
+
+          {action === 'editar_valores' && targetInvestor && (
+            <>
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  Usuario a editar
+                </label>
+                <select
+                  value={investorId}
+                  onChange={(e) => {
+                    const nextId = e.target.value;
+                    setInvestorId(nextId);
+                    const found = adminData.investors.find((i) => i.id === nextId);
+                    if (found) {
+                      setEditName(found.name);
+                      setEditUsername(found.username || '');
+                      setEditInitialCapital(String(found.initialCapitalARS));
+                      setEditTotalContributions(String(found.totalContributionsARS));
+                      setEditTotalWithdrawals(String(found.totalWithdrawalsARS));
+                      setEditCurrentBalance(String(found.currentBalanceARS));
+                      setCommissionRate(String(found.commissionRate));
+                    }
+                  }}
+                  className="w-full h-11 px-3.5 rounded-xl border border-light-outline dark:border-dark-outline bg-light-surface dark:bg-dark-surface-container text-sm font-semibold"
+                >
+                  {adminData.investors.map((inv) => (
+                    <option key={inv.id} value={inv.id}>
+                      {inv.name} ({inv.username || inv.email})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    Nombre visible
+                  </label>
+                  <input
+                    type="text"
+                    value={editName}
+                    onChange={(e) => setEditName(e.target.value)}
+                    className="w-full h-11 px-3.5 rounded-xl border border-light-outline dark:border-dark-outline bg-light-surface dark:bg-dark-surface-container text-sm"
+                    required
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    Usuario corto (login)
+                  </label>
+                  <input
+                    type="text"
+                    value={editUsername}
+                    onChange={(e) => setEditUsername(e.target.value)}
+                    placeholder="ej. silvina"
+                    className="w-full h-11 px-3.5 rounded-xl border border-light-outline dark:border-dark-outline bg-light-surface dark:bg-dark-surface-container text-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs font-semibold text-light-secondary dark:text-dark-secondary">
+                  Saldo actual valuado en ARS (lo que ve en su pantalla)
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={editCurrentBalance}
+                  onChange={(e) => setEditCurrentBalance(e.target.value)}
+                  className="w-full h-12 px-3.5 rounded-xl border-2 border-brand-green/60 bg-light-surface dark:bg-dark-surface-container text-base font-extrabold tabular-nums"
+                  required
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    Inversión inicial (ARS)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={editInitialCapital}
+                    onChange={(e) => setEditInitialCapital(e.target.value)}
+                    className="w-full h-11 px-3 rounded-xl border border-light-outline dark:border-dark-outline bg-light-surface dark:bg-dark-surface-container text-sm font-semibold tabular-nums"
+                    required
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    Aportes totales (ARS)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={editTotalContributions}
+                    onChange={(e) => setEditTotalContributions(e.target.value)}
+                    className="w-full h-11 px-3 rounded-xl border border-light-outline dark:border-dark-outline bg-light-surface dark:bg-dark-surface-container text-sm font-semibold tabular-nums"
+                    required
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    Retiros totales (ARS)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={editTotalWithdrawals}
+                    onChange={(e) => setEditTotalWithdrawals(e.target.value)}
+                    className="w-full h-11 px-3 rounded-xl border border-light-outline dark:border-dark-outline bg-light-surface dark:bg-dark-surface-container text-sm font-semibold tabular-nums"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    Comisión SILVEN (%)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.5"
+                    min="0"
+                    max="100"
+                    value={commissionRate}
+                    onChange={(e) => setCommissionRate(e.target.value)}
+                    className="w-full h-11 px-3.5 rounded-xl border border-light-outline dark:border-dark-outline bg-light-surface dark:bg-dark-surface-container text-sm font-semibold tabular-nums"
+                    required
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    Motivo / Nota (auditoría)
+                  </label>
+                  <input
+                    type="text"
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                    placeholder="Ej: Actualización semanal de saldo"
+                    className="w-full h-11 px-3.5 rounded-xl border border-light-outline dark:border-dark-outline bg-light-surface dark:bg-dark-surface-container text-sm"
+                  />
+                </div>
+              </div>
+
+              <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                Las participaciones (%) y ganancias netas de todos los usuarios se recalculan automáticamente y el cambio queda registrado en auditoría.
               </p>
             </>
           )}

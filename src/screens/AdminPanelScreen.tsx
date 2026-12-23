@@ -536,21 +536,61 @@ export const AdminPanelScreen: React.FC = () => {
                       </div>
                     </div>
 
-                    {inv.category === 'external' && (
-                      <div className="flex justify-end">
+                    <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-light-outline/50 dark:border-dark-outline/50">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedInvestor(inv);
+                          setActionModal('editar_valores');
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-xs font-semibold active:scale-95 transition-transform"
+                      >
+                        <span className="material-symbols-outlined text-[15px]">edit</span>
+                        <span>Editar valores</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedInvestor(inv);
+                          setActionModal('aporte');
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-light-surface dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline text-xs font-semibold hover:border-brand-green transition-colors"
+                      >
+                        <span className="material-symbols-outlined text-[15px] text-light-secondary dark:text-dark-secondary">
+                          south_west
+                        </span>
+                        <span>Aporte</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedInvestor(inv);
+                          setActionModal('retiro');
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-light-surface dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline text-xs font-semibold hover:border-loss transition-colors"
+                      >
+                        <span className="material-symbols-outlined text-[15px] text-loss">
+                          north_east
+                        </span>
+                        <span>Retiro</span>
+                      </button>
+
+                      {inv.category === 'external' && (
                         <button
                           type="button"
                           onClick={() => {
                             setSelectedInvestor(inv);
                             setActionModal('comision_inversor');
                           }}
-                          className="text-xs font-semibold text-light-secondary dark:text-dark-secondary hover:underline inline-flex items-center gap-1"
+                          className="text-xs font-semibold text-light-secondary dark:text-dark-secondary hover:underline inline-flex items-center gap-1 px-2 py-1"
                         >
                           <span className="material-symbols-outlined text-[15px]">percent</span>
-                          <span>Editar comisión acordada ({inv.commissionRate}%)</span>
+                          <span>Comisión ({inv.commissionRate}%)</span>
                         </button>
-                      </div>
-                    )}
+                      )}
+                    </div>
                   </div>
                 );
               })}

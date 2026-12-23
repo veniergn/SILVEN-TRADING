@@ -31,6 +31,7 @@ export interface AuthUser {
 
 export interface ComputedInvestor {
   id: string;
+  username?: string | null;
   name: string;
   firstName: string;
   email: string;

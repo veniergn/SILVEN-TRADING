@@ -31,14 +31,17 @@ export const AppShell: React.FC<AppShellProps> = ({ children, showBottomNav = tr
   const [quickModalOpen, setQuickModalOpen] = useState(false);
   const [menuDrawerOpen, setMenuDrawerOpen] = useState(false);
 
-  const navItems: { id: ScreenId; label: string; icon: string }[] = [
-    { id: 'inicio', label: 'Inicio', icon: 'home' },
-    { id: 'resumen', label: 'Resumen de inversión', icon: 'trending_up' },
-    { id: 'operaciones', label: 'Operaciones', icon: 'candlestick_chart' },
-    { id: 'movimientos', label: 'Movimientos', icon: 'history' },
-    { id: 'reportes', label: 'Reportes', icon: 'description' },
-    { id: 'notificaciones', label: 'Notificaciones', icon: 'notifications' },
-  ];
+  const isAdmin = user?.role === 'admin';
+  const navItems: { id: ScreenId; label: string; icon: string }[] = isAdmin
+    ? [
+        { id: 'inicio', label: 'Inicio', icon: 'home' },
+        { id: 'resumen', label: 'Resumen de inversión', icon: 'trending_up' },
+        { id: 'operaciones', label: 'Operaciones', icon: 'candlestick_chart' },
+        { id: 'movimientos', label: 'Movimientos', icon: 'history' },
+        { id: 'reportes', label: 'Reportes', icon: 'description' },
+        { id: 'notificaciones', label: 'Notificaciones', icon: 'notifications' },
+      ]
+    : [{ id: 'inicio', label: 'Mis valores', icon: 'home' }];
 
   const handleDownloadStatement = () => {
     if (!investorData) return;
@@ -197,8 +200,8 @@ export const AppShell: React.FC<AppShellProps> = ({ children, showBottomNav = tr
         </PullToRefresh>
       </div>
 
-      {/* Fixed Bottom Navigation Bar (Mobile < lg) */}
-      {showBottomNav && (
+      {/* Fixed Bottom Navigation Bar (Mobile < lg, admin only) */}
+      {showBottomNav && isAdmin && (
         <nav
           aria-label="Navegación principal"
           style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
@@ -288,8 +291,8 @@ export const AppShell: React.FC<AppShellProps> = ({ children, showBottomNav = tr
         </nav>
       )}
 
-      {/* Quick Actions Bottom Sheet */}
-      {quickModalOpen && (
+      {/* Quick Actions Bottom Sheet (admin only) */}
+      {quickModalOpen && isAdmin && (
         <div
           className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-[2px]"
           onClick={() => setQuickModalOpen(false)}
@@ -400,19 +403,21 @@ export const AppShell: React.FC<AppShellProps> = ({ children, showBottomNav = tr
                   <span>{isDark ? 'Cambiar a modo claro' : 'Alternar modo oscuro'}</span>
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenuDrawerOpen(false);
-                    navigateTo('notificaciones');
-                  }}
-                  className="flex items-center gap-3 p-3 rounded-xl bg-light-surface-container dark:bg-dark-surface-container text-sm font-semibold text-left active:scale-[0.98] transition-transform"
-                >
-                  <span className="material-symbols-outlined text-light-secondary dark:text-dark-secondary">
-                    notifications
-                  </span>
-                  <span>Notificaciones</span>
-                </button>
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuDrawerOpen(false);
+                      navigateTo('notificaciones');
+                    }}
+                    className="flex items-center gap-3 p-3 rounded-xl bg-light-surface-container dark:bg-dark-surface-container text-sm font-semibold text-left active:scale-[0.98] transition-transform"
+                  >
+                    <span className="material-symbols-outlined text-light-secondary dark:text-dark-secondary">
+                      notifications
+                    </span>
+                    <span>Notificaciones</span>
+                  </button>
+                )}
 
                 {/* Discrete Administración inside Configuración / Perfil */}
                 {user?.role === 'admin' && (

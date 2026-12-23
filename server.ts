@@ -18,6 +18,7 @@ import {
   registerWithdrawal,
   savePeriodResult,
   updateInvestorCommissionRate,
+  updateInvestorValuesDirect,
 } from './server/accounting.ts';
 import type { DbInvestor } from './server/accounting.ts';
 import { getDb, getSetting, runInTransaction, setSetting } from './server/db.ts';
@@ -577,7 +578,7 @@ app.get('/api/investor/dashboard', requireAuth, (req: AuthedRequest, res: Respon
     evolutionHistory: myAllocations,
     movements: myMovements,
     notifications: myNotifications.map((n) => ({ ...n, unread: n.unread === 1 })),
-    operations,
+    operations: session.role === 'admin' ? operations : [],
   });
 });
 
@@ -860,6 +861,25 @@ app.post('/api/admin/adjustments', requireAdminUnlocked, (req: AuthedRequest, re
     res.json(payload);
   } catch (err) {
     res.status(400).json({ error: err instanceof Error ? err.message : 'No se pudo registrar el movimiento de ajuste.' });
+  }
+});
+
+app.patch('/api/admin/investors/:id/values', requireAdminUnlocked, (req: AuthedRequest, res: Response) => {
+  try {
+    const body = req.body || {};
+    const updated = updateInvestorValuesDirect(db, req.params.id, {
+      name: typeof body.name === 'string' ? body.name : undefined,
+      initialCapitalARS: body.initialCapitalARS !== undefined ? Number(body.initialCapitalARS) : undefined,
+      totalContributionsARS: body.totalContributionsARS !== undefined ? Number(body.totalContributionsARS) : undefined,
+      totalWithdrawalsARS: body.totalWithdrawalsARS !== undefined ? Number(body.totalWithdrawalsARS) : undefined,
+      currentBalanceARS: body.currentBalanceARS !== undefined ? Number(body.currentBalanceARS) : undefined,
+      commissionRate: body.commissionRate !== undefined ? Number(body.commissionRate) : undefined,
+      note: typeof body.note === 'string' ? body.note : undefined,
+    });
+    broadcastRealtimeSync('investor_values');
+    res.json({ ok: true, investor: updated });
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'No se pudieron actualizar los valores.' });
   }
 });
 

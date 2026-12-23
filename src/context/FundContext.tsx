@@ -115,6 +115,19 @@ interface FundContextValue {
     date?: string;
   }) => Promise<void>;
   updateInvestorCommission: (investorId: string, commissionRate: number, note: string) => Promise<void>;
+  updateInvestorValues: (
+    investorId: string,
+    payload: {
+      name?: string;
+      username?: string;
+      initialCapitalARS: number;
+      totalContributionsARS: number;
+      totalWithdrawalsARS: number;
+      currentBalanceARS: number;
+      commissionRate: number;
+      note?: string;
+    }
+  ) => Promise<void>;
   previewMonthlyClose: (monthKey: string) => Promise<MonthlyClosePreviewResponse>;
   executeMonthlyClose: (monthKey: string) => Promise<void>;
   recordSilvenTreasury: (action: 'withdraw' | 'reinvest', amountARS: number, notes: string) => Promise<void>;
@@ -181,11 +194,18 @@ export const FundProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [isDark]);
 
-  const navigateTo = useCallback((screen: ScreenId, options?: { resumenTab?: ResumenTabId }) => {
-    if (options?.resumenTab) setResumenTab(options.resumenTab);
-    setCurrentScreen(screen);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
+  const navigateTo = useCallback(
+    (screen: ScreenId, options?: { resumenTab?: ResumenTabId }) => {
+      if (user && user.role !== 'admin' && screen !== 'login' && screen !== 'inicio') {
+        setCurrentScreen('inicio');
+        return;
+      }
+      if (options?.resumenTab) setResumenTab(options.resumenTab);
+      setCurrentScreen(screen);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [user]
+  );
 
   const ensureOnlineForMutation = useCallback(() => {
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
@@ -800,6 +820,33 @@ export const FundProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const updateInvestorValues = async (
+    investorId: string,
+    payload: {
+      name?: string;
+      username?: string;
+      initialCapitalARS: number;
+      totalContributionsARS: number;
+      totalWithdrawalsARS: number;
+      currentBalanceARS: number;
+      commissionRate: number;
+      note?: string;
+    }
+  ) => {
+    ensureOnlineForMutation();
+    try {
+      await apiRequest(`/api/admin/investors/${encodeURIComponent(investorId)}/values`, {
+        method: 'PATCH',
+        token,
+        body: payload,
+      });
+      await Promise.all([refreshAdminData(), refreshInvestorData()]);
+      showToast('Valores del inversor actualizados y sincronizados');
+    } catch (err) {
+      handleAdminApiError(err);
+    }
+  };
+
   const previewMonthlyClose = async (monthKey: string) => {
     ensureOnlineForMutation();
     try {
@@ -919,6 +966,7 @@ export const FundProvider: React.FC<{ children: React.ReactNode }> = ({ children
         recordWithdrawal,
         recordAdjustment,
         updateInvestorCommission,
+        updateInvestorValues,
         previewMonthlyClose,
         executeMonthlyClose,
         recordSilvenTreasury,

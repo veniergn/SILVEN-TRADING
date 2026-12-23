@@ -23,8 +23,10 @@ const AppRouter: React.FC = () => {
     });
   }, []);
 
+  const isAdmin = user?.role === 'admin';
   const hasBottomNav =
     Boolean(user) &&
+    isAdmin &&
     currentScreen !== 'login' &&
     currentScreen !== 'control' &&
     currentScreen !== 'notificaciones';
@@ -32,6 +34,15 @@ const AppRouter: React.FC = () => {
   const renderScreen = () => {
     if (!user || currentScreen === 'login') {
       return <LoginScreen />;
+    }
+
+    // Strict investor restriction: non-admin investors ONLY see the first screen with their values
+    if (!isAdmin) {
+      return (
+        <AppShell showBottomNav={false}>
+          <InicioScreen />
+        </AppShell>
+      );
     }
 
     switch (currentScreen) {
