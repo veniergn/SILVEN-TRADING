@@ -65,6 +65,11 @@
   --radius-sheet: 24px;
 }
 
+html,
+body {
+  overscroll-behavior-y: contain;
+}
+
 .material-symbols-outlined {
   display: inline-block;
   width: 1em;

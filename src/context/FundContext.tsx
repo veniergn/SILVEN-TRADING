@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { ApiError, apiRequest } from '../api/client';
+import { ApiError, apiRequest, createIdempotencyKey, resolveApiUrl } from '../api/client';
+import { getSupabaseClient, isSupabaseConfigured } from '../lib/supabase';
 import type {
   AdminOverviewData,
   AuthUser,
@@ -12,6 +13,8 @@ import type {
 
 const THEME_KEY = 'silven_trading_theme_v1';
 const ADMIN_INACTIVITY_MS = 5 * 60 * 1000;
+
+export type SyncStatus = 'synced' | 'syncing' | 'offline';
 
 interface FundContextValue {
   token: string | null;
@@ -27,6 +30,10 @@ interface FundContextValue {
   balanceVisible: boolean;
   unreadCount: number;
   toastMessage: string | null;
+  syncStatus: SyncStatus;
+  lastSyncedAtUTC: string | null;
+  isOnline: boolean;
+  isStaleOffline: boolean;
   navigateTo: (screen: ScreenId, options?: { resumenTab?: ResumenTabId }) => void;
   setResumenTab: (tab: ResumenTabId) => void;
   toggleDark: () => void;
@@ -41,6 +48,7 @@ interface FundContextValue {
   lockAdminPanel: () => Promise<void>;
   refreshInvestorData: () => Promise<void>;
   refreshAdminData: () => Promise<void>;
+  manualRefresh: (showFeedback?: boolean) => Promise<void>;
   markAllNotificationsRead: () => Promise<void>;
   markNotificationRead: (id: string) => Promise<void>;
   togglePushEnabled: () => Promise<void>;
@@ -100,7 +108,8 @@ function loadInitialTheme(): boolean {
 }
 
 export const FundProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  // Security: Bearer session token kept strictly in React memory (never localStorage/sessionStorage)
+  // Security: Bearer session token and private financial data stay strictly in React memory
+  // (never stored unencrypted in localStorage or Service Worker cache).
   const [token, setToken] = useState<string | null>(null);
   const [user, setUser] = useState<AuthUser | null>(null);
   const [investorData, setInvestorData] = useState<InvestorDashboardData | null>(null);
@@ -114,7 +123,17 @@ export const FundProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [balanceVisible, setBalanceVisible] = useState<boolean>(true);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
+  const [isOnline, setIsOnline] = useState<boolean>(() =>
+    typeof navigator !== 'undefined' ? navigator.onLine : true
+  );
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>(() =>
+    typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'synced'
+  );
+  const [lastSyncedAtUTC, setLastSyncedAtUTC] = useState<string | null>(null);
+
   const inactivityTimerRef = useRef<number | null>(null);
+  const syncInFlightRef = useRef<boolean>(false);
+  const realtimeDebounceRef = useRef<number | null>(null);
 
   const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
@@ -143,14 +162,38 @@ export const FundProvider: React.FC<{ children: React.ReactNode }> = ({ children
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
+  const ensureOnlineForMutation = useCallback(() => {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      setIsOnline(false);
+      setSyncStatus('offline');
+      throw new ApiError(
+        'Sin conexión a internet. Los movimientos financieros requieren validación en la nube.',
+        0,
+        { code: 'OFFLINE_NETWORK' }
+      );
+    }
+  }, []);
+
   const refreshInvestorData = useCallback(
     async (overrideToken?: string) => {
       const activeToken = overrideToken ?? token;
       if (!activeToken) return;
-      const data = await apiRequest<InvestorDashboardData>('/api/investor/dashboard', {
-        token: activeToken,
-      });
-      setInvestorData(data);
+      setSyncStatus('syncing');
+      try {
+        const data = await apiRequest<InvestorDashboardData>('/api/investor/dashboard', {
+          token: activeToken,
+        });
+        setInvestorData(data);
+        setLastSyncedAtUTC(new Date().toISOString());
+        setIsOnline(true);
+        setSyncStatus('synced');
+      } catch (err) {
+        if (err instanceof ApiError && err.code === 'OFFLINE_NETWORK') {
+          setIsOnline(false);
+          setSyncStatus('offline');
+        }
+        throw err;
+      }
     },
     [token]
   );
@@ -162,6 +205,9 @@ export const FundProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setAdminData(null);
         setCurrentScreen('inicio');
         showToast('Sesión administrativa cerrada por inactividad (5 min)');
+      } else if (err instanceof ApiError && err.code === 'OFFLINE_NETWORK') {
+        setIsOnline(false);
+        setSyncStatus('offline');
       }
       throw err;
     },
@@ -172,17 +218,169 @@ export const FundProvider: React.FC<{ children: React.ReactNode }> = ({ children
     async (overrideToken?: string) => {
       const activeToken = overrideToken ?? token;
       if (!activeToken) return;
+      setSyncStatus('syncing');
       try {
         const data = await apiRequest<AdminOverviewData>('/api/admin/overview', {
           token: activeToken,
         });
         setAdminData(data);
+        setLastSyncedAtUTC(new Date().toISOString());
+        setIsOnline(true);
+        setSyncStatus('synced');
       } catch (err) {
         handleAdminApiError(err);
       }
     },
     [token, handleAdminApiError]
   );
+
+  const manualRefresh = useCallback(
+    async (showFeedback = false) => {
+      if (!token) return;
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        setIsOnline(false);
+        setSyncStatus('offline');
+        if (showFeedback) {
+          showToast('Sin conexión a internet. No se pudieron actualizar los datos.');
+        }
+        return;
+      }
+      if (syncInFlightRef.current) return;
+      syncInFlightRef.current = true;
+      setSyncStatus('syncing');
+      try {
+        if (adminUnlocked) {
+          await Promise.all([refreshInvestorData(token), refreshAdminData(token)]);
+        } else {
+          await refreshInvestorData(token);
+        }
+        setLastSyncedAtUTC(new Date().toISOString());
+        setIsOnline(true);
+        setSyncStatus('synced');
+        if (showFeedback) {
+          showToast('Datos actualizados desde la nube');
+        }
+      } catch (err) {
+        if (err instanceof ApiError && err.code === 'OFFLINE_NETWORK') {
+          setIsOnline(false);
+          setSyncStatus('offline');
+          if (showFeedback) {
+            showToast('Sin conexión a internet. Mostrando última información sincronizada.');
+          }
+        } else if (showFeedback) {
+          showToast(
+            err instanceof Error ? err.message : 'No se pudieron actualizar los datos.'
+          );
+        }
+      } finally {
+        syncInFlightRef.current = false;
+      }
+    },
+    [token, adminUnlocked, refreshInvestorData, refreshAdminData, showToast]
+  );
+
+  const scheduleRealtimeSync = useCallback(() => {
+    if (realtimeDebounceRef.current) {
+      window.clearTimeout(realtimeDebounceRef.current);
+    }
+    realtimeDebounceRef.current = window.setTimeout(() => {
+      void manualRefresh(false);
+    }, 250);
+  }, [manualRefresh]);
+
+  // Network status & app resume auto-sync (visibilitychange, focus, online/offline)
+  useEffect(() => {
+    const onOnline = () => {
+      setIsOnline(true);
+      if (token) {
+        showToast('Conexión recuperada · Sincronizando datos...');
+        void manualRefresh(false);
+      } else {
+        setSyncStatus('synced');
+      }
+    };
+    const onOffline = () => {
+      setIsOnline(false);
+      setSyncStatus('offline');
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible' && token && navigator.onLine) {
+        void manualRefresh(false);
+      }
+    };
+    const onFocus = () => {
+      if (token && navigator.onLine) {
+        void manualRefresh(false);
+      }
+    };
+
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('focus', onFocus);
+
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('focus', onFocus);
+    };
+  }, [token, manualRefresh, showToast]);
+
+  // Bidirectional Realtime Subscription: Supabase Realtime (cloud) or SSE (local dev)
+  useEffect(() => {
+    if (!token || !user) return;
+
+    if (isSupabaseConfigured()) {
+      const supabase = getSupabaseClient();
+      if (!supabase) return;
+      supabase.realtime.setAuth(token);
+
+      const channel = supabase
+        .channel(`silven-sync-${user.id}`)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'investors' }, scheduleRealtimeSync)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'movements' }, scheduleRealtimeSync)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications' }, scheduleRealtimeSync)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'period_results' }, scheduleRealtimeSync)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'period_allocations' }, scheduleRealtimeSync)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'operations' }, scheduleRealtimeSync)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'silven_ledger' }, scheduleRealtimeSync)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'app_settings' }, scheduleRealtimeSync)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'audit_log' }, scheduleRealtimeSync)
+        .subscribe();
+
+      return () => {
+        if (realtimeDebounceRef.current) window.clearTimeout(realtimeDebounceRef.current);
+        void supabase.removeChannel(channel);
+      };
+    }
+
+    // Local Express SSE fallback for instant cross-tab / cross-device sync in local development
+    if (typeof EventSource === 'undefined') return;
+    const sseUrl = resolveApiUrl(`/api/realtime/events?token=${encodeURIComponent(token)}`);
+    const es = new EventSource(sseUrl);
+    es.onmessage = (ev) => {
+      try {
+        const msg = JSON.parse(ev.data);
+        if (msg?.type === 'sync') {
+          scheduleRealtimeSync();
+        }
+      } catch {
+        // ignore keepalive comments
+      }
+    };
+    es.onerror = () => {
+      if (!navigator.onLine) {
+        setIsOnline(false);
+        setSyncStatus('offline');
+      }
+    };
+
+    return () => {
+      if (realtimeDebounceRef.current) window.clearTimeout(realtimeDebounceRef.current);
+      es.close();
+    };
+  }, [token, user, scheduleRealtimeSync]);
 
   const lockAdminPanel = useCallback(async () => {
     if (token) {
@@ -208,7 +406,7 @@ export const FundProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const resetTimer = () => {
       if (inactivityTimerRef.current) window.clearTimeout(inactivityTimerRef.current);
       inactivityTimerRef.current = window.setTimeout(() => {
-        lockAdminPanel();
+        void lockAdminPanel();
         showToast('Sesión administrativa cerrada automáticamente tras 5 minutos de inactividad.');
       }, ADMIN_INACTIVITY_MS);
     };
@@ -224,6 +422,7 @@ export const FundProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [adminUnlocked, lockAdminPanel, showToast]);
 
   const login = async (email: string, password: string) => {
+    ensureOnlineForMutation();
     setLoading(true);
     try {
       const res = await apiRequest<{
@@ -247,8 +446,14 @@ export const FundProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const logout = async () => {
-    if (token) {
+    if (token && navigator.onLine) {
       await apiRequest('/api/auth/logout', { method: 'POST', token }).catch(() => {});
+    }
+    // Strict security cleanup: purge all private session/financial state from memory and temporary storage
+    try {
+      sessionStorage.clear();
+    } catch {
+      // ignore
     }
     setToken(null);
     setUser(null);
@@ -256,6 +461,7 @@ export const FundProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setAdminData(null);
     setAdminUnlocked(false);
     setPinModalOpen(false);
+    setLastSyncedAtUTC(null);
     navigateTo('login');
   };
 
@@ -275,6 +481,7 @@ export const FundProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const verifyAdminPin = async (pin: string) => {
+    ensureOnlineForMutation();
     if (!token) throw new Error('Sesión no iniciada');
     await apiRequest<{ unlocked: boolean }>('/api/admin/pin/verify', {
       method: 'POST',
@@ -288,6 +495,7 @@ export const FundProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const changeAdminPin = async (currentPin: string, newPin: string) => {
+    ensureOnlineForMutation();
     try {
       await apiRequest('/api/admin/pin/change', {
         method: 'POST',
@@ -302,12 +510,14 @@ export const FundProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const markAllNotificationsRead = async () => {
+    ensureOnlineForMutation();
     await apiRequest('/api/investor/notifications/read-all', { method: 'POST', token });
     await refreshInvestorData();
     showToast('Notificaciones marcadas como leídas');
   };
 
   const markNotificationRead = async (id: string) => {
+    ensureOnlineForMutation();
     await apiRequest(`/api/investor/notifications/${encodeURIComponent(id)}/read`, {
       method: 'POST',
       token,
@@ -316,6 +526,7 @@ export const FundProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const togglePushEnabled = async () => {
+    ensureOnlineForMutation();
     const res = await apiRequest<{ pushEnabled: boolean }>('/api/investor/push-toggle', {
       method: 'POST',
       token,
@@ -325,6 +536,7 @@ export const FundProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const fetchPeriodMovements = async (startDate: string, endDate: string) => {
+    ensureOnlineForMutation();
     try {
       return await apiRequest<{
         contributionsARS: number;
@@ -341,6 +553,7 @@ export const FundProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const previewResult = async (payload: Record<string, unknown>) => {
+    ensureOnlineForMutation();
     try {
       return await apiRequest<ResultPreviewResponse>('/api/admin/results/preview', {
         method: 'POST',
@@ -353,10 +566,16 @@ export const FundProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const saveResult = async (payload: Record<string, unknown>) => {
+    ensureOnlineForMutation();
     try {
-      await apiRequest('/api/admin/results', { method: 'POST', token, body: payload });
+      await apiRequest('/api/admin/results', {
+        method: 'POST',
+        token,
+        body: payload,
+        idempotencyKey: createIdempotencyKey('res'),
+      });
       await Promise.all([refreshAdminData(), refreshInvestorData()]);
-      showToast('Resultado provisional guardado y distribuido correctamente');
+      showToast('Resultado provisional guardado y sincronizado en la nube');
     } catch (err) {
       handleAdminApiError(err);
     }
@@ -371,8 +590,14 @@ export const FundProvider: React.FC<{ children: React.ReactNode }> = ({ children
     initialCapitalARS: number;
     date?: string;
   }) => {
+    ensureOnlineForMutation();
     try {
-      await apiRequest('/api/admin/investors', { method: 'POST', token, body: payload });
+      await apiRequest('/api/admin/investors', {
+        method: 'POST',
+        token,
+        body: payload,
+        idempotencyKey: createIdempotencyKey('inv'),
+      });
       await Promise.all([refreshAdminData(), refreshInvestorData()]);
       showToast('Inversor incorporado y cuotas recalculadas');
     } catch (err) {
@@ -386,10 +611,16 @@ export const FundProvider: React.FC<{ children: React.ReactNode }> = ({ children
     date?: string;
     note?: string;
   }) => {
+    ensureOnlineForMutation();
     try {
-      await apiRequest('/api/admin/contributions', { method: 'POST', token, body: payload });
+      await apiRequest('/api/admin/contributions', {
+        method: 'POST',
+        token,
+        body: payload,
+        idempotencyKey: createIdempotencyKey('dep'),
+      });
       await Promise.all([refreshAdminData(), refreshInvestorData()]);
-      showToast('Aporte registrado y participaciones actualizadas');
+      showToast('Aporte registrado y sincronizado');
     } catch (err) {
       handleAdminApiError(err);
     }
@@ -401,10 +632,16 @@ export const FundProvider: React.FC<{ children: React.ReactNode }> = ({ children
     date?: string;
     note?: string;
   }) => {
+    ensureOnlineForMutation();
     try {
-      await apiRequest('/api/admin/withdrawals', { method: 'POST', token, body: payload });
+      await apiRequest('/api/admin/withdrawals', {
+        method: 'POST',
+        token,
+        body: payload,
+        idempotencyKey: createIdempotencyKey('wd'),
+      });
       await Promise.all([refreshAdminData(), refreshInvestorData()]);
-      showToast('Retiro registrado y participaciones actualizadas');
+      showToast('Retiro registrado y sincronizado');
     } catch (err) {
       handleAdminApiError(err);
     }
@@ -416,8 +653,14 @@ export const FundProvider: React.FC<{ children: React.ReactNode }> = ({ children
     reason: string;
     date?: string;
   }) => {
+    ensureOnlineForMutation();
     try {
-      await apiRequest('/api/admin/adjustments', { method: 'POST', token, body: payload });
+      await apiRequest('/api/admin/adjustments', {
+        method: 'POST',
+        token,
+        body: payload,
+        idempotencyKey: createIdempotencyKey('adj'),
+      });
       await Promise.all([refreshAdminData(), refreshInvestorData()]);
       showToast('Movimiento de ajuste auditable registrado');
     } catch (err) {
@@ -430,6 +673,7 @@ export const FundProvider: React.FC<{ children: React.ReactNode }> = ({ children
     commissionRate: number,
     note: string
   ) => {
+    ensureOnlineForMutation();
     try {
       await apiRequest(`/api/admin/investors/${encodeURIComponent(investorId)}/commission`, {
         method: 'PATCH',
@@ -444,6 +688,7 @@ export const FundProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const previewMonthlyClose = async (monthKey: string) => {
+    ensureOnlineForMutation();
     try {
       return await apiRequest<MonthlyClosePreviewResponse>('/api/admin/monthly-close/preview', {
         method: 'POST',
@@ -456,11 +701,13 @@ export const FundProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const executeMonthlyClose = async (monthKey: string) => {
+    ensureOnlineForMutation();
     try {
       await apiRequest('/api/admin/monthly-close', {
         method: 'POST',
         token,
         body: { monthKey },
+        idempotencyKey: createIdempotencyKey(`close-${monthKey}`),
       });
       await Promise.all([refreshAdminData(), refreshInvestorData()]);
       showToast(`Cierre mensual ${monthKey} consolidado y bloqueado`);
@@ -474,11 +721,13 @@ export const FundProvider: React.FC<{ children: React.ReactNode }> = ({ children
     amountARS: number,
     notes: string
   ) => {
+    ensureOnlineForMutation();
     try {
       await apiRequest('/api/admin/silven-treasury', {
         method: 'POST',
         token,
         body: { action, amountARS, notes },
+        idempotencyKey: createIdempotencyKey('tres'),
       });
       await refreshAdminData();
       showToast(
@@ -492,6 +741,7 @@ export const FundProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const updateExchangeRate = async (exchangeRate: number) => {
+    ensureOnlineForMutation();
     try {
       await apiRequest('/api/admin/exchange-rate', {
         method: 'PATCH',
@@ -508,6 +758,7 @@ export const FundProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const unreadCount = investorData
     ? investorData.notifications.filter((n) => n.unread).length
     : 0;
+  const isStaleOffline = !isOnline && Boolean(investorData || adminData);
 
   return (
     <FundContext.Provider
@@ -525,6 +776,10 @@ export const FundProvider: React.FC<{ children: React.ReactNode }> = ({ children
         balanceVisible,
         unreadCount,
         toastMessage,
+        syncStatus,
+        lastSyncedAtUTC,
+        isOnline,
+        isStaleOffline,
         navigateTo,
         setResumenTab,
         toggleDark: () => setIsDark((d) => !d),
@@ -539,6 +794,7 @@ export const FundProvider: React.FC<{ children: React.ReactNode }> = ({ children
         lockAdminPanel,
         refreshInvestorData: () => refreshInvestorData(),
         refreshAdminData: () => refreshAdminData(),
+        manualRefresh,
         markAllNotificationsRead,
         markNotificationRead,
         togglePushEnabled,
