@@ -1,0 +1,264 @@
+<!DOCTYPE html><html lang="es-AR"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panel Admin Gastón — SILVEN TRADING</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="5a96a2fa420c6e6e===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-green': '#00C477',
+        'on-brand-green': '#002110',
+        'brand-dark': '#073B32',
+        'on-brand-dark': '#FFFFFF',
+        'brand-red': '#F52235',
+        'loss': '#C61829',
+        'on-loss': '#FFFFFF',
+        'positive-bg': '#E6F9F1',
+        'negative-bg': '#FEECEE',
+        'light-primary': '#073B32',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#0A5246',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#007A4A',
+        'light-on-secondary': '#FFFFFF',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#111111',
+        'light-surface-container': '#F4F6F8',
+        'light-on-surface-variant': '#5D5F5D',
+        'light-outline': '#DCE4E0',
+        'dark-primary': '#00C477',
+        'dark-on-primary': '#002110',
+        'dark-primary-container': '#073B32',
+        'dark-on-primary-container': '#CAFBED',
+        'dark-secondary': '#40E190',
+        'dark-on-secondary': '#002110',
+        'dark-surface': '#0B1210',
+        'dark-on-surface': '#F0F1EF',
+        'dark-surface-container': '#131E1B',
+        'dark-on-surface-variant': '#A5ADA9',
+        'dark-outline': '#2A3230',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '28px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'caption': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'caption-xs': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'tactile-press': '100ms',
+        'surface-enter': '280ms',
+        'chart-draw': '900ms',
+        'count-up': '1500ms',
+      },
+      transitionDelay: {
+        'tactile-press': '0ms',
+        'surface-enter': '0ms',
+        'chart-draw': '100ms',
+        'count-up': '0ms',
+      },
+      transitionTimingFunction: {
+        'tactile-press': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'chart-draw': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'count-up': 'cubic-bezier(0.16, 1, 0.3, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased">
+  <div class="min-h-screen max-w-md mx-auto flex flex-col pb-24">
+    <!-- Header -->
+    <header class="px-page-margin pt-gutter-lg pb-gutter-sm flex items-center justify-between">
+      <a href="../inicio/PanelPrincipal.html" aria-label="Volver al inicio" class="inline-flex items-center justify-center w-10 h-10 rounded-full text-light-on-surface dark:text-dark-on-surface active:scale-95 transition-transform duration-tactile-press">
+        <span class="material-symbols-outlined text-headline-md">arrow_back_ios_new</span>
+      </a>
+      <div class="text-center">
+        <h1 class="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface">Panel Admin · Gastón</h1>
+        <p class="font-caption text-caption-xs text-light-secondary">Acceso exclusivo administrador</p>
+      </div>
+      <span class="px-gutter-sm py-gutter-xs rounded-full bg-brand-dark text-on-brand-dark font-label text-caption-xs">Admin</span>
+    </header>
+
+    <main class="flex flex-col gap-gutter-lg px-page-margin pt-gutter-xs">
+      <!-- Total Fund Overview -->
+      <section class="rounded-lg p-gutter-lg bg-gradient-to-br from-brand-dark to-dark-surface text-on-brand-dark shadow-md flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between">
+          <span class="font-label text-label-sm text-on-brand-dark/80">Capital total administrado</span>
+          <span class="px-gutter-sm py-gutter-xs rounded-full bg-brand-green text-on-brand-green font-label text-caption-xs tabular-nums">+8,57%</span>
+        </div>
+        <p id="admin-total-ars" class="font-display text-headline-lg text-on-brand-dark tabular-nums">$2.714.285,71 ARS</p>
+        <div class="flex items-center justify-between text-caption-xs text-on-brand-dark/80 tabular-nums">
+          <span>Equivalente: 1.520,00 USDT</span>
+          <span>TC: $1.785,71 ARS/USDT</span>
+        </div>
+      </section>
+
+      <!-- Individual Investor Balances -->
+      <article class="bg-light-surface dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between">
+          <h2 class="font-title text-title-md">Inversores activos (2)</h2>
+          <button type="button" onclick="openAdminModal(&#39;Nuevo inversor&#39;)" class="font-label text-label-sm text-light-secondary">+ Crear inversor</button>
+        </div>
+        <div class="flex items-center justify-between py-gutter-sm border-b border-light-outline dark:border-dark-outline">
+          <div>
+            <p class="font-label text-label-lg">Silvina Gómez</p>
+            <p class="font-caption text-caption-xs text-light-on-surface-variant">Cuota: 40% · +$85.714,29 ARS</p>
+          </div>
+          <span class="font-headline text-label-lg tabular-nums">$1.085.714,29</span>
+        </div>
+        <div class="flex items-center justify-between py-gutter-sm">
+          <div>
+            <p class="font-label text-label-lg">Gastón (Socio)</p>
+            <p class="font-caption text-caption-xs text-light-on-surface-variant">Cuota: 60% · +$128.571,43 ARS</p>
+          </div>
+          <span class="font-headline text-label-lg tabular-nums">$1.628.571,43</span>
+        </div>
+      </article>
+
+      <!-- Admin Quick Actions Grid -->
+      <section class="grid grid-cols-2 gap-gutter-sm">
+        <button type="button" onclick="openAdminModal(&#39;Cargar operación (USDT/USDC)&#39;)" class="flex items-center gap-gutter-sm p-gutter-md rounded-md bg-light-surface dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline shadow-sm active:scale-95 transition-transform duration-tactile-press text-left">
+          <span class="material-symbols-outlined text-title-md text-light-secondary">candlestick_chart</span>
+          <span class="font-label text-label-sm">Cargar operación</span>
+        </button>
+        <button type="button" onclick="openAdminModal(&#39;Registrar aporte de capital&#39;)" class="flex items-center gap-gutter-sm p-gutter-md rounded-md bg-light-surface dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline shadow-sm active:scale-95 transition-transform duration-tactile-press text-left">
+          <span class="material-symbols-outlined text-title-md text-light-secondary">add_card</span>
+          <span class="font-label text-label-sm">Registrar aporte</span>
+        </button>
+        <button type="button" onclick="openAdminModal(&#39;Registrar retiro&#39;)" class="flex items-center gap-gutter-sm p-gutter-md rounded-md bg-light-surface dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline shadow-sm active:scale-95 transition-transform duration-tactile-press text-left">
+          <span class="material-symbols-outlined text-title-md text-loss">payments</span>
+          <span class="font-label text-label-sm">Registrar retiro</span>
+        </button>
+        <button type="button" onclick="openAdminModal(&#39;Actualizar tipo de cambio ARS&#39;)" class="flex items-center gap-gutter-sm p-gutter-md rounded-md bg-light-surface dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline shadow-sm active:scale-95 transition-transform duration-tactile-press text-left">
+          <span class="material-symbols-outlined text-title-md text-light-secondary">currency_exchange</span>
+          <span class="font-label text-label-sm">Tipo de cambio</span>
+        </button>
+        <button type="button" onclick="openAdminModal(&#39;Registrar comisión&#39;)" class="flex items-center gap-gutter-sm p-gutter-md rounded-md bg-light-surface dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline shadow-sm active:scale-95 transition-transform duration-tactile-press text-left">
+          <span class="material-symbols-outlined text-title-md text-light-on-surface-variant">percent</span>
+          <span class="font-label text-label-sm">Comisiones</span>
+        </button>
+        <button type="button" onclick="openAdminModal(&#39;Enviar notificación push&#39;)" class="flex items-center gap-gutter-sm p-gutter-md rounded-md bg-light-surface dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline shadow-sm active:scale-95 transition-transform duration-tactile-press text-left">
+          <span class="material-symbols-outlined text-title-md text-light-secondary">notifications_active</span>
+          <span class="font-label text-label-sm">Notificar</span>
+        </button>
+      </section>
+
+      <!-- Audit Log -->
+      <article class="bg-light-surface dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between">
+          <h2 class="font-title text-title-md">Historial auditable</h2>
+          <button type="button" onclick="openAdminModal(&#39;Ajuste auditable&#39;)" class="font-label text-caption-xs text-light-secondary">+ Ajuste</button>
+        </div>
+        <div class="flex flex-col divide-y divide-light-outline dark:divide-dark-outline text-caption-xs">
+          <div class="py-gutter-xs flex items-center justify-between">
+            <span>Resultado +120 USDT distribuido (40/60)</span>
+            <span class="text-light-on-surface-variant">22 Dic · Gastón</span>
+          </div>
+          <div class="py-gutter-xs flex items-center justify-between">
+            <span>TC actualizado a $1.785,71 ARS/USDT</span>
+            <span class="text-light-on-surface-variant">01 Dic · Gastón</span>
+          </div>
+        </div>
+      </article>
+    </main>
+
+    <!-- Fixed Bottom Navigation Bar -->
+    <nav aria-label="Navegación principal" class="fixed bottom-0 left-0 right-0 z-30 bg-light-surface dark:bg-dark-surface border-t border-light-outline dark:border-dark-outline">
+      <div class="max-w-md mx-auto grid grid-cols-5 items-center h-16 px-gutter-sm">
+        <a href="../inicio/PanelPrincipal.html" class="flex flex-col items-center justify-center gap-gutter-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          <span class="material-symbols-outlined text-headline-md">home</span>
+          <span class="font-label text-caption-xs">Inicio</span>
+        </a>
+        <a href="../resumen/ResumenDeInversion.html" class="flex flex-col items-center justify-center gap-gutter-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          <span class="material-symbols-outlined text-headline-md">trending_up</span>
+          <span class="font-label text-caption-xs">Portafolio</span>
+        </a>
+        <div class="flex items-center justify-center">
+          <button type="button" onclick="openAdminModal(&#39;Cargar operación (USDT/USDC)&#39;)" aria-label="Nueva operación" class="w-12 h-12 -mt-5 rounded-full bg-brand-green text-on-brand-green shadow-lg flex items-center justify-center">
+            <span class="material-symbols-outlined text-headline-lg">add</span>
+          </button>
+        </div>
+        <a href="../movimientos/HistorialMovimientos.html" class="flex flex-col items-center justify-center gap-gutter-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          <span class="material-symbols-outlined text-headline-md">history</span>
+          <span class="font-label text-caption-xs">Movimientos</span>
+        </a>
+        <a href="PanelAdminGaston.html" aria-current="page" class="flex flex-col items-center justify-center gap-gutter-xs text-light-secondary dark:text-dark-secondary">
+          <span class="material-symbols-outlined text-headline-md" style="font-variation-settings: &#39;FILL&#39; 1;">person</span>
+          <span class="font-label text-caption-xs">Admin</span>
+        </a>
+      </div>
+    </nav>
+  </div>
+
+  <!-- Admin Action Modal -->
+  <div id="admin-modal" hidden class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 p-gutter-lg">
+    <div class="w-full max-w-md bg-light-surface dark:bg-dark-surface rounded-lg p-gutter-xl shadow-xl border border-light-outline dark:border-dark-outline flex flex-col gap-gutter-md">
+      <div class="flex items-center justify-between">
+        <h3 id="admin-modal-title" class="font-headline text-title-md">Cargar operación</h3>
+        <button type="button" onclick="document.getElementById(&#39;admin-modal&#39;).hidden = true" class="p-gutter-xs text-light-on-surface-variant">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+      <input type="text" placeholder="Ej. +120 USDT · Bitcoin BTC" class="w-full px-gutter-lg py-gutter-md rounded-DEFAULT bg-light-surface-container dark:bg-dark-surface-container border border-light-outline font-body text-body-md">
+      <p class="font-caption text-caption-xs text-light-on-surface-variant">
+        El sistema recalcula automáticamente las cuotas de participación y distribuye los resultados proporcionales.
+      </p>
+      <button type="button" onclick="document.getElementById(&#39;admin-modal&#39;).hidden = true" class="w-full py-gutter-md rounded-full bg-brand-green text-on-brand-green font-label text-label-lg active:scale-95 transition-transform duration-tactile-press">
+        Confirmar y auditar registro
+      </button>
+    </div>
+  </div>
+
+  <script>
+    function openAdminModal(title) {
+      document.getElementById('admin-modal-title').textContent = title;
+      document.getElementById('admin-modal').hidden = false;
+      if (navigator.vibrate) navigator.vibrate(10);
+    }
+  </script>
+
+
+</body></html>

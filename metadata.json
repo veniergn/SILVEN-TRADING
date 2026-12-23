@@ -1,0 +1,6 @@
+{
+  "name": "SILVEN TRADING",
+  "description": "Plataforma de gestión de inversiones y panel administrativo en ARS y USDT de SILVEN TRADING — Capital con visión.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

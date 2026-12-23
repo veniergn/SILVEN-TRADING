@@ -1,0 +1,254 @@
+<!DOCTYPE html><html lang="es-AR"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Iniciar sesión — SILVEN TRADING</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="5a96a2fa420c6e6e===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-green': '#00C477',
+        'on-brand-green': '#002110',
+        'brand-dark': '#073B32',
+        'on-brand-dark': '#FFFFFF',
+        'brand-red': '#F52235',
+        'loss': '#C61829',
+        'on-loss': '#FFFFFF',
+        'positive-bg': '#E6F9F1',
+        'negative-bg': '#FEECEE',
+        'light-primary': '#073B32',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#0A5246',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#007A4A',
+        'light-on-secondary': '#FFFFFF',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#111111',
+        'light-surface-container': '#F4F6F8',
+        'light-on-surface-variant': '#5D5F5D',
+        'light-outline': '#DCE4E0',
+        'dark-primary': '#00C477',
+        'dark-on-primary': '#002110',
+        'dark-primary-container': '#073B32',
+        'dark-on-primary-container': '#CAFBED',
+        'dark-secondary': '#40E190',
+        'dark-on-secondary': '#002110',
+        'dark-surface': '#0B1210',
+        'dark-on-surface': '#F0F1EF',
+        'dark-surface-container': '#131E1B',
+        'dark-on-surface-variant': '#A5ADA9',
+        'dark-outline': '#2A3230',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '28px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'caption': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'caption-xs': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'tactile-press': '100ms',
+        'surface-enter': '280ms',
+        'chart-draw': '900ms',
+        'count-up': '1500ms',
+      },
+      transitionDelay: {
+        'tactile-press': '0ms',
+        'surface-enter': '0ms',
+        'chart-draw': '100ms',
+        'count-up': '0ms',
+      },
+      transitionTimingFunction: {
+        'tactile-press': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'chart-draw': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'count-up': 'cubic-bezier(0.16, 1, 0.3, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    @keyframes logoFadeIn {
+      0% { opacity: 0; transform: translateY(10px) scale(0.96); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes candleGrow {
+      0% { opacity: 0; transform: scaleY(0.2); }
+      100% { opacity: 1; transform: scaleY(1); }
+    }
+    .animate-logo { animation: logoFadeIn 650ms cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    .candle-1 { transform-origin: bottom center; animation: candleGrow 500ms 120ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .candle-2 { transform-origin: bottom center; animation: candleGrow 500ms 240ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .candle-3 { transform-origin: bottom center; animation: candleGrow 500ms 360ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+    @media (prefers-reduced-motion: reduce) {
+      .animate-logo, .candle-1, .candle-2, .candle-3 { animation: none !important; opacity: 1 !important; transform: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased transition-colors duration-surface-enter">
+  <div class="min-h-screen max-w-md mx-auto flex flex-col justify-between px-gutter-xl py-gutter-xl">
+    <!-- Top bar: Theme toggle -->
+    <header class="flex items-center justify-end">
+      <button type="button" id="theme-toggle" aria-label="Cambiar modo claro u oscuro" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface active:scale-95 transition-transform duration-tactile-press">
+        <span class="material-symbols-outlined text-title-md" id="theme-icon">dark_mode</span>
+      </button>
+    </header>
+
+    <!-- Main Auth Container -->
+    <main class="flex flex-col gap-gutter-xl my-auto py-gutter-lg">
+      <!-- Original SILVEN TRADING Logo -->
+      <div class="flex flex-col items-center text-center animate-logo">
+        <svg width="180" height="82" viewBox="0 0 180 82" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="SILVEN TRADING — Capital con visión" class="mb-gutter-sm">
+          <!-- Candle 1: Green -->
+          <g class="candle-1">
+            <line x1="74" y1="8" x2="74" y2="38" stroke="#00C477" stroke-width="2.2" stroke-linecap="round"></line>
+            <rect x="69" y="15" width="10" height="17" rx="1" fill="#00C477"></rect>
+          </g>
+          <!-- Candle 2: Red -->
+          <g class="candle-2">
+            <line x1="90" y1="3" x2="90" y2="35" stroke="#F52235" stroke-width="2.2" stroke-linecap="round"></line>
+            <rect x="85" y="10" width="10" height="19" rx="1" fill="#F52235"></rect>
+          </g>
+          <!-- Candle 3: Green -->
+          <g class="candle-3">
+            <line x1="106" y1="2" x2="106" y2="31" stroke="#00C477" stroke-width="2.2" stroke-linecap="round"></line>
+            <rect x="101" y="7" width="10" height="18" rx="1" fill="#00C477"></rect>
+          </g>
+          <text x="90" y="57" text-anchor="middle" font-family="Inter, sans-serif" font-weight="800" font-size="18.5" letter-spacing="0.4" fill="currentColor">SILVEN TRADING</text>
+          <text x="90" y="72" text-anchor="middle" font-family="Inter, sans-serif" font-weight="500" font-size="8.2" letter-spacing="2.4" fill="#5D5F5D">CAPITAL CON VISIÓN</text>
+        </svg>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mt-gutter-xs">
+          Accedé a tu panel de inversiones
+        </p>
+      </div>
+
+      <!-- Login Form -->
+      <form id="login-form" class="flex flex-col gap-gutter-lg" onsubmit="handleLogin(event)">
+        <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="flex flex-col gap-gutter-xs">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">Correo electrónico</span>
+          <div class="relative flex items-center">
+            <span aria-hidden="true" class="material-symbols-outlined text-title-md text-light-on-surface-variant dark:text-dark-on-surface-variant absolute left-gutter-md">mail</span>
+            <input type="email" required value="silvina@silventrading.com" placeholder="silvina@silventrading.com" inputmode="email" class="w-full pl-10 pr-gutter-lg py-gutter-md rounded-DEFAULT bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline text-light-on-surface dark:text-dark-on-surface font-body text-body-md focus:border-brand-green focus:ring-1 focus:ring-brand-green outline-none">
+          </div>
+        </label>
+
+        <label data-component-id="input-field-password" data-component-type="input-field" data-component-variant="password" class="flex flex-col gap-gutter-xs">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">Contraseña</span>
+          <div class="relative flex items-center">
+            <span aria-hidden="true" class="material-symbols-outlined text-title-md text-light-on-surface-variant dark:text-dark-on-surface-variant absolute left-gutter-md">lock</span>
+            <input id="password-input" type="password" required value="Silven2026*" autocomplete="current-password" placeholder="Ingresá tu contraseña" class="w-full pl-10 pr-12 py-gutter-md rounded-DEFAULT bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline text-light-on-surface dark:text-dark-on-surface font-body text-body-md focus:border-brand-green focus:ring-1 focus:ring-brand-green outline-none">
+            <button type="button" id="toggle-password" aria-label="Mostrar u ocultar contraseña" class="absolute right-gutter-md text-light-on-surface-variant dark:text-dark-on-surface-variant p-gutter-xs">
+              <span class="material-symbols-outlined text-title-md" id="eye-icon">visibility</span>
+            </button>
+          </div>
+        </label>
+
+        <div class="flex items-center justify-end">
+          <button type="button" onclick="document.getElementById(&#39;recovery-modal&#39;).hidden = false" class="font-label text-label-sm text-light-secondary dark:text-dark-secondary hover:underline">
+            Recuperar contraseña
+          </button>
+        </div>
+
+        <a href="../inicio/PanelPrincipal.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-gutter-md rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-md active:scale-95 transition-transform duration-tactile-press ease-tactile-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-green">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Iniciar sesión</span>
+        </a>
+
+        <div class="relative flex items-center justify-center my-gutter-xs">
+          <div class="w-full border-t border-light-outline dark:border-dark-outline"></div>
+          <span class="px-gutter-md bg-light-surface dark:bg-dark-surface font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">o</span>
+          <div class="w-full border-t border-light-outline dark:border-dark-outline"></div>
+        </div>
+
+        <a href="../inicio/PanelPrincipal.html" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-md rounded-full bg-light-surface dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline text-light-on-surface dark:text-dark-on-surface active:scale-95 transition-transform duration-tactile-press ease-tactile-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-green">
+          <span class="material-symbols-outlined text-headline-md text-light-secondary dark:text-dark-secondary" aria-hidden="true">fingerprint</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Ingresar con huella o Face ID</span>
+        </a>
+      </form>
+    </main>
+
+    <!-- Footer Security Note -->
+    <footer class="text-center pt-gutter-lg">
+      <p data-design-text-token="caption-xs" class="font-caption text-caption-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        Acceso protegido · SILVEN TRADING Argentina
+      </p>
+    </footer>
+  </div>
+
+  <!-- Password Recovery Modal -->
+  <div id="recovery-modal" hidden class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 p-gutter-lg">
+    <div class="w-full max-w-md bg-light-surface dark:bg-dark-surface rounded-lg p-gutter-xl shadow-xl border border-light-outline dark:border-dark-outline flex flex-col gap-gutter-md">
+      <div class="flex items-center justify-between">
+        <h2 class="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface">Recuperar contraseña</h2>
+        <button type="button" onclick="document.getElementById(&#39;recovery-modal&#39;).hidden = true" aria-label="Cerrar" class="p-gutter-xs rounded-full text-light-on-surface-variant">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+      <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        Te enviaremos un enlace seguro a tu correo registrado para restablecer tu clave de acceso.
+      </p>
+      <input type="email" value="silvina@silventrading.com" class="w-full px-gutter-lg py-gutter-md rounded-DEFAULT bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline text-light-on-surface dark:text-dark-on-surface font-body text-body-md">
+      <button type="button" onclick="document.getElementById(&#39;recovery-modal&#39;).hidden = true" class="w-full py-gutter-md rounded-full bg-brand-green text-on-brand-green font-label text-label-lg active:scale-95 transition-transform duration-tactile-press">
+        Enviar enlace de recuperación
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const themeToggle = document.getElementById('theme-toggle');
+    const themeIcon = document.getElementById('theme-icon');
+    themeToggle.addEventListener('click', () => {
+      document.documentElement.classList.toggle('dark');
+      const isDark = document.documentElement.classList.contains('dark');
+      themeIcon.textContent = isDark ? 'light_mode' : 'dark_mode';
+    });
+
+    const togglePwd = document.getElementById('toggle-password');
+    const pwdInput = document.getElementById('password-input');
+    const eyeIcon = document.getElementById('eye-icon');
+    togglePwd.addEventListener('click', () => {
+      const isHidden = pwdInput.type === 'password';
+      pwdInput.type = isHidden ? 'text' : 'password';
+      eyeIcon.textContent = isHidden ? 'visibility_off' : 'visibility';
+    });
+  </script>
+
+
+</body></html>

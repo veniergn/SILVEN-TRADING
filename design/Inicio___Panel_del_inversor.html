@@ -1,0 +1,433 @@
+<!DOCTYPE html><html lang="es-AR"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inicio — SILVEN TRADING</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="5a96a2fa420c6e6e===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-green': '#00C477',
+        'on-brand-green': '#002110',
+        'brand-dark': '#073B32',
+        'on-brand-dark': '#FFFFFF',
+        'brand-red': '#F52235',
+        'loss': '#C61829',
+        'on-loss': '#FFFFFF',
+        'positive-bg': '#E6F9F1',
+        'negative-bg': '#FEECEE',
+        'light-primary': '#073B32',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#0A5246',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#007A4A',
+        'light-on-secondary': '#FFFFFF',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#111111',
+        'light-surface-container': '#F4F6F8',
+        'light-on-surface-variant': '#5D5F5D',
+        'light-outline': '#DCE4E0',
+        'dark-primary': '#00C477',
+        'dark-on-primary': '#002110',
+        'dark-primary-container': '#073B32',
+        'dark-on-primary-container': '#CAFBED',
+        'dark-secondary': '#40E190',
+        'dark-on-secondary': '#002110',
+        'dark-surface': '#0B1210',
+        'dark-on-surface': '#F0F1EF',
+        'dark-surface-container': '#131E1B',
+        'dark-on-surface-variant': '#A5ADA9',
+        'dark-outline': '#2A3230',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '28px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'caption': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'caption-xs': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'tactile-press': '100ms',
+        'surface-enter': '280ms',
+        'chart-draw': '900ms',
+        'count-up': '1500ms',
+      },
+      transitionDelay: {
+        'tactile-press': '0ms',
+        'surface-enter': '0ms',
+        'chart-draw': '100ms',
+        'count-up': '0ms',
+      },
+      transitionTimingFunction: {
+        'tactile-press': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'chart-draw': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'count-up': 'cubic-bezier(0.16, 1, 0.3, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    @keyframes drawLine {
+      from { stroke-dashoffset: 240; }
+      to { stroke-dashoffset: 0; }
+    }
+    @keyframes drawDonut {
+      from { stroke-dashoffset: 251.2; }
+      to { stroke-dashoffset: 150.72; }
+    }
+    @keyframes cardEnter {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .sparkline-path { stroke-dasharray: 240; stroke-dashoffset: 240; animation: drawLine 900ms 150ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .donut-slice { stroke-dasharray: 251.2; stroke-dashoffset: 251.2; animation: drawDonut 850ms 200ms cubic-bezier(0.22, 1, 0.36, 1) forwards; transition: stroke-width 200ms ease, filter 200ms ease; }
+    .card-stagger-1 { animation: cardEnter 350ms 0ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .card-stagger-2 { animation: cardEnter 350ms 80ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .card-stagger-3 { animation: cardEnter 350ms 160ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .card-stagger-4 { animation: cardEnter 350ms 240ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+    @media (prefers-reduced-motion: reduce) {
+      .sparkline-path, .donut-slice, .card-stagger-1, .card-stagger-2, .card-stagger-3, .card-stagger-4 {
+        animation: none !important; opacity: 1 !important; transform: none !important; stroke-dashoffset: 0;
+      }
+      .donut-slice { stroke-dashoffset: 150.72 !important; }
+    }
+  </style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased">
+  <div class="min-h-screen max-w-md mx-auto flex flex-col pb-24">
+    <!-- Top App Header -->
+    <header class="flex items-center justify-between px-page-margin pt-gutter-lg pb-gutter-sm">
+      <button type="button" onclick="document.getElementById(&#39;menu-drawer&#39;).hidden = false" aria-label="Abrir menú" class="inline-flex items-center justify-center w-10 h-10 rounded-full text-light-on-surface dark:text-dark-on-surface active:scale-95 transition-transform duration-tactile-press">
+        <span class="material-symbols-outlined text-headline-md">menu</span>
+      </button>
+
+      <!-- Original SILVEN TRADING Logo -->
+      <svg width="144" height="54" viewBox="0 0 180 68" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="SILVEN TRADING — Capital con visión">
+        <line x1="74" y1="5" x2="74" y2="30" stroke="#00C477" stroke-width="2" stroke-linecap="round"></line>
+        <rect x="70" y="10" width="8" height="14" rx="1" fill="#00C477"></rect>
+        <line x1="90" y1="2" x2="90" y2="28" stroke="#F52235" stroke-width="2" stroke-linecap="round"></line>
+        <rect x="86" y="7" width="8" height="16" rx="1" fill="#F52235"></rect>
+        <line x1="106" y1="1" x2="106" y2="25" stroke="#00C477" stroke-width="2" stroke-linecap="round"></line>
+        <rect x="102" y="5" width="8" height="15" rx="1" fill="#00C477"></rect>
+        <text x="90" y="45" text-anchor="middle" font-family="Inter, sans-serif" font-weight="800" font-size="16" letter-spacing="0.4" fill="currentColor">SILVEN TRADING</text>
+        <text x="90" y="57" text-anchor="middle" font-family="Inter, sans-serif" font-weight="500" font-size="7.2" letter-spacing="2.2" fill="#5D5F5D">CAPITAL CON VISIÓN</text>
+      </svg>
+
+      <a href="../notificaciones/CentroNotificaciones.html" aria-label="Notificaciones sin leer" class="relative inline-flex items-center justify-center w-10 h-10 rounded-full text-light-on-surface dark:text-dark-on-surface active:scale-95 transition-transform duration-tactile-press">
+        <span class="material-symbols-outlined text-headline-md">notifications</span>
+        <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-label="Nuevas notificaciones" class="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-brand-red ring-2 ring-light-surface dark:ring-dark-surface"></span>
+      </a>
+    </header>
+
+    <main class="flex flex-col gap-gutter-lg px-page-margin pt-gutter-sm">
+      <!-- Personalized Greeting -->
+      <section class="card-stagger-1">
+        <h1 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">
+          ¡Hola, Silvina! 👋
+        </h1>
+        <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          Este es el estado de tu inversión.
+        </p>
+      </section>
+
+      <!-- Hero Dark Green Gradient Card -->
+      <section class="card-stagger-1 relative overflow-hidden rounded-lg p-gutter-xl text-on-brand-dark shadow-lg bg-gradient-to-br from-brand-dark to-dark-surface">
+        <div class="flex items-center justify-between mb-gutter-xs">
+          <span class="font-label text-label-lg text-on-brand-dark">Tu cuenta</span>
+          <button type="button" id="toggle-balance-btn" aria-label="Mostrar u ocultar saldo" class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-white/10 text-on-brand-dark active:scale-95 transition-transform duration-tactile-press">
+            <span class="material-symbols-outlined text-title-md" id="balance-eye-icon">visibility</span>
+          </button>
+        </div>
+
+        <div class="flex items-end justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="flex items-baseline gap-gutter-xs">
+              <span id="hero-balance" class="font-display text-display-lg-mobile text-on-brand-dark tabular-nums" data-target="1085714.29">$0,00</span>
+              <span class="font-label text-label-lg text-on-brand-dark/90">ARS</span>
+            </div>
+            <p class="font-body text-label-sm text-on-brand-dark/80 tabular-nums">
+              Inversión inicial: <span id="hero-initial">$1.000.000,00 ARS</span>
+            </p>
+            <div class="mt-gutter-sm">
+              <span class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-brand-green text-on-brand-green font-label text-label-sm tabular-nums">
+                <span class="material-symbols-outlined text-label-sm" aria-hidden="true">arrow_upward</span>
+                <span id="hero-pill">+$85.714,29 | +8,57%</span>
+              </span>
+            </div>
+          </div>
+
+          <!-- Mini Sparkline Chart -->
+          <svg width="104" height="64" viewBox="0 0 104 64" fill="none" class="shrink-0" aria-hidden="true">
+            <defs>
+              <linearGradient id="sparkGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#00C477" stop-opacity="0.35"></stop>
+                <stop offset="100%" stop-color="#00C477" stop-opacity="0"></stop>
+              </linearGradient>
+            </defs>
+            <path d="M4 54 C 18 52, 24 44, 34 45 C 46 46, 52 30, 64 31 C 74 32, 84 18, 96 10 L 96 60 L 4 60 Z" fill="url(#sparkGrad)"></path>
+            <path d="M4 54 C 18 52, 24 44, 34 45 C 46 46, 52 30, 64 31 C 74 32, 84 18, 96 10" stroke="#00C477" stroke-width="2.5" stroke-linecap="round" class="sparkline-path"></path>
+            <circle cx="96" cy="10" r="4" fill="#00C477"></circle>
+            <circle cx="96" cy="10" r="7" fill="#00C477" fill-opacity="0.28"></circle>
+          </svg>
+        </div>
+      </section>
+
+      <!-- 4 Quick Actions -->
+      <section class="card-stagger-2 grid grid-cols-4 gap-gutter-sm" aria-label="Accesos rápidos">
+        <a href="../resumen/ResumenDeInversion.html" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-md px-gutter-xs rounded-md bg-light-surface dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline shadow-sm active:scale-95 transition-transform duration-tactile-press">
+          <span class="material-symbols-outlined text-headline-md text-light-secondary dark:text-dark-secondary">bar_chart</span>
+          <span class="font-label text-caption-xs text-light-on-surface dark:text-dark-on-surface">Resumen</span>
+        </a>
+        <a href="../operaciones/HistorialOperaciones.html" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-md px-gutter-xs rounded-md bg-light-surface dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline shadow-sm active:scale-95 transition-transform duration-tactile-press">
+          <span class="material-symbols-outlined text-headline-md text-light-secondary dark:text-dark-secondary">swap_vert</span>
+          <span class="font-label text-caption-xs text-light-on-surface dark:text-dark-on-surface">Operaciones</span>
+        </a>
+        <a href="../resumen/ResumenDeInversion.html" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-md px-gutter-xs rounded-md bg-light-surface dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline shadow-sm active:scale-95 transition-transform duration-tactile-press">
+          <span class="material-symbols-outlined text-headline-md text-light-secondary dark:text-dark-secondary">pie_chart</span>
+          <span class="font-label text-caption-xs text-light-on-surface dark:text-dark-on-surface">Rendimiento</span>
+        </a>
+        <a href="../reportes/PanelReportes.html" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-md px-gutter-xs rounded-md bg-light-surface dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline shadow-sm active:scale-95 transition-transform duration-tactile-press">
+          <span class="material-symbols-outlined text-headline-md text-light-secondary dark:text-dark-secondary">description</span>
+          <span class="font-label text-caption-xs text-light-on-surface dark:text-dark-on-surface">Reportes</span>
+        </a>
+      </section>
+
+      <!-- Card 2: Rendimiento de tu inversión -->
+      <article class="card-stagger-3 bg-light-surface dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline rounded-md p-gutter-lg shadow-sm">
+        <h2 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface mb-gutter-md">
+          Rendimiento de tu inversión
+        </h2>
+        <div class="grid grid-cols-3 divide-x divide-light-outline dark:divide-dark-outline">
+          <div class="pr-gutter-sm">
+            <p class="font-label text-caption-xs text-light-on-surface-variant dark:text-dark-on-surface-variant mb-gutter-xs">Ganancia total</p>
+            <p id="stat-gain" class="font-headline text-title-md text-light-secondary dark:text-dark-secondary tabular-nums">$85.714,29</p>
+          </div>
+          <div class="px-gutter-sm text-center">
+            <p class="font-label text-caption-xs text-light-on-surface-variant dark:text-dark-on-surface-variant mb-gutter-xs">Rendimiento</p>
+            <p id="stat-return" class="font-headline text-title-md text-light-secondary dark:text-dark-secondary tabular-nums">+8,57%</p>
+          </div>
+          <div class="pl-gutter-sm text-right">
+            <p class="font-label text-caption-xs text-light-on-surface-variant dark:text-dark-on-surface-variant mb-gutter-xs">Participación</p>
+            <p id="stat-share" class="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface tabular-nums">40%</p>
+          </div>
+        </div>
+      </article>
+
+      <!-- Card 3: Tu aporte y participación en el fondo -->
+      <article class="card-stagger-4 bg-light-surface dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline rounded-md p-gutter-lg shadow-sm">
+        <h2 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface mb-gutter-md">
+          Tu aporte y participación en el fondo
+        </h2>
+        <div class="flex items-center gap-gutter-lg">
+          <!-- Interactive Donut Chart -->
+          <div class="relative w-24 h-24 shrink-0 flex items-center justify-center">
+            <svg viewBox="0 0 100 100" class="w-full h-full -rotate-90" role="img" aria-label="Participación de Silvina 40%, Gastón 60%">
+              <circle cx="50" cy="50" r="40" fill="none" stroke="#DCE4E0" stroke-width="12" class="cursor-pointer" onclick="selectSlice(&#39;gaston&#39;)"></circle>
+              <circle id="silvina-slice" cx="50" cy="50" r="40" fill="none" stroke="#00C477" stroke-width="12" stroke-linecap="round" class="donut-slice cursor-pointer" onclick="selectSlice(&#39;silvina&#39;)"></circle>
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+              <span id="donut-center-pct" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface tabular-nums">40%</span>
+            </div>
+          </div>
+
+          <!-- Legend & Breakdown -->
+          <div class="flex-1 flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between gap-gutter-xs">
+              <div class="flex items-center gap-gutter-xs">
+                <span class="w-2.5 h-2.5 rounded-full bg-brand-green shrink-0"></span>
+                <span class="font-body text-caption-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">Tu inversión (Silvina)</span>
+              </div>
+              <span class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface tabular-nums">$1.000.000,00</span>
+            </div>
+            <div class="flex items-center justify-between gap-gutter-xs">
+              <div class="flex items-center gap-gutter-xs">
+                <span class="w-2.5 h-2.5 rounded-full bg-light-outline dark:bg-dark-outline shrink-0"></span>
+                <span class="font-body text-caption-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">Inversión (Gastón)</span>
+              </div>
+              <span class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface tabular-nums">$1.500.000,00</span>
+            </div>
+            <div class="border-t border-light-outline dark:border-dark-outline pt-gutter-xs flex items-center justify-between">
+              <span class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">Total del fondo</span>
+              <span class="font-headline text-label-lg text-light-on-surface dark:text-dark-on-surface tabular-nums">$2.500.000,00</span>
+            </div>
+          </div>
+        </div>
+      </article>
+    </main>
+
+    <!-- Fixed Bottom Navigation Bar -->
+    <nav aria-label="Navegación principal" class="fixed bottom-0 left-0 right-0 z-30 bg-light-surface dark:bg-dark-surface border-t border-light-outline dark:border-dark-outline">
+      <div class="max-w-md mx-auto grid grid-cols-5 items-center h-16 px-gutter-sm">
+        <a href="PanelPrincipal.html" aria-current="page" class="flex flex-col items-center justify-center gap-gutter-xs text-light-secondary dark:text-dark-secondary">
+          <span class="material-symbols-outlined text-headline-md" style="font-variation-settings: &#39;FILL&#39; 1;">home</span>
+          <span class="font-label text-caption-xs">Inicio</span>
+        </a>
+        <a href="../resumen/ResumenDeInversion.html" class="flex flex-col items-center justify-center gap-gutter-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          <span class="material-symbols-outlined text-headline-md">trending_up</span>
+          <span class="font-label text-caption-xs">Portafolio</span>
+        </a>
+        <div class="flex items-center justify-center">
+          <button type="button" onclick="document.getElementById(&#39;quick-modal&#39;).hidden = false" aria-label="Acciones rápidas" class="w-12 h-12 -mt-5 rounded-full bg-brand-green text-on-brand-green shadow-lg flex items-center justify-center active:scale-95 transition-transform duration-tactile-press">
+            <span class="material-symbols-outlined text-headline-lg">add</span>
+          </button>
+        </div>
+        <a href="../movimientos/HistorialMovimientos.html" class="flex flex-col items-center justify-center gap-gutter-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          <span class="material-symbols-outlined text-headline-md">history</span>
+          <span class="font-label text-caption-xs">Movimientos</span>
+        </a>
+        <button type="button" onclick="document.getElementById(&#39;menu-drawer&#39;).hidden = false" class="flex flex-col items-center justify-center gap-gutter-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          <span class="material-symbols-outlined text-headline-md">person</span>
+          <span class="font-label text-caption-xs">Perfil</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- Quick Actions Modal -->
+  <div id="quick-modal" hidden class="fixed inset-0 z-50 flex items-end justify-center bg-black/50">
+    <div class="w-full max-w-md bg-light-surface dark:bg-dark-surface rounded-t-xl p-gutter-xl flex flex-col gap-gutter-md">
+      <div class="flex items-center justify-between">
+        <h3 class="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface">Acciones rápidas</h3>
+        <button type="button" onclick="document.getElementById(&#39;quick-modal&#39;).hidden = true" class="p-gutter-xs text-light-on-surface-variant">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+      <a href="../resumen/ResumenDeInversion.html" class="flex items-center gap-gutter-md p-gutter-md rounded-md bg-light-surface-container dark:bg-dark-surface-container">
+        <span class="material-symbols-outlined text-light-secondary">monitoring</span>
+        <span class="font-label text-label-lg">Ver resumen de inversión</span>
+      </a>
+      <a href="../reportes/PanelReportes.html" class="flex items-center gap-gutter-md p-gutter-md rounded-md bg-light-surface-container dark:bg-dark-surface-container">
+        <span class="material-symbols-outlined text-light-secondary">picture_as_pdf</span>
+        <span class="font-label text-label-lg">Descargar reporte mensual PDF</span>
+      </a>
+      <a href="../admin/PanelAdminGaston.html" class="flex items-center gap-gutter-md p-gutter-md rounded-md bg-light-surface-container dark:bg-dark-surface-container">
+        <span class="material-symbols-outlined text-light-primary dark:text-dark-primary">admin_panel_settings</span>
+        <span class="font-label text-label-lg">Panel Admin (Gastón)</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- Profile / Menu Drawer -->
+  <div id="menu-drawer" hidden class="fixed inset-0 z-50 flex justify-start bg-black/50">
+    <div class="w-72 bg-light-surface dark:bg-dark-surface h-full p-gutter-xl flex flex-col justify-between shadow-xl">
+      <div class="flex flex-col gap-gutter-lg">
+        <div class="flex items-center justify-between">
+          <span class="font-headline text-title-md">Silvina Gómez</span>
+          <button type="button" onclick="document.getElementById(&#39;menu-drawer&#39;).hidden = true" class="p-gutter-xs text-light-on-surface-variant">
+            <span class="material-symbols-outlined">close</span>
+          </button>
+        </div>
+        <div class="flex flex-col gap-gutter-sm">
+          <a href="../admin/PanelAdminGaston.html" class="flex items-center gap-gutter-md p-gutter-md rounded-DEFAULT bg-light-surface-container dark:bg-dark-surface-container font-label text-label-lg">
+            <span class="material-symbols-outlined text-light-secondary">admin_panel_settings</span>
+            Panel Admin Gastón
+          </a>
+          <button type="button" onclick="document.documentElement.classList.toggle(&#39;dark&#39;)" class="flex items-center gap-gutter-md p-gutter-md rounded-DEFAULT bg-light-surface-container dark:bg-dark-surface-container font-label text-label-lg text-left">
+            <span class="material-symbols-outlined text-light-secondary">dark_mode</span>
+            Alternar modo oscuro
+          </button>
+          <a href="../login/InicioDeSesion.html" class="flex items-center gap-gutter-md p-gutter-md rounded-DEFAULT text-loss font-label text-label-lg">
+            <span class="material-symbols-outlined">logout</span>
+            Cerrar sesión
+          </a>
+        </div>
+      </div>
+      <p class="font-caption text-caption-xs text-light-on-surface-variant">SILVEN TRADING · v1.0</p>
+    </div>
+  </div>
+
+  <script>
+    function formatARS(val) {
+      return '$' + val.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function animateCountUp(el, target, formatter, duration = 1500) {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        el.textContent = formatter(target);
+        return;
+      }
+      const start = performance.now();
+      function step(now) {
+        const elapsed = Math.min((now - start) / duration, 1);
+        const eased = 1 - Math.pow(1 - elapsed, 3);
+        el.textContent = formatter(target * eased);
+        if (elapsed < 1) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    }
+
+    const heroBalance = document.getElementById('hero-balance');
+    const statGain = document.getElementById('stat-gain');
+    const statReturn = document.getElementById('stat-return');
+    const statShare = document.getElementById('stat-share');
+
+    animateCountUp(heroBalance, 1085714.29, formatARS, 1500);
+    animateCountUp(statGain, 85714.29, formatARS, 1500);
+    animateCountUp(statReturn, 8.57, (v) => '+' + v.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%', 1500);
+    animateCountUp(statShare, 40, (v) => Math.round(v) + '%', 1500);
+
+    let balanceVisible = true;
+    document.getElementById('toggle-balance-btn').addEventListener('click', () => {
+      balanceVisible = !balanceVisible;
+      const icon = document.getElementById('balance-eye-icon');
+      icon.textContent = balanceVisible ? 'visibility' : 'visibility_off';
+      heroBalance.textContent = balanceVisible ? '$1.085.714,29' : '••••••••';
+      document.getElementById('hero-initial').textContent = balanceVisible ? '$1.000.000,00 ARS' : '•••••••• ARS';
+      document.getElementById('hero-pill').textContent = balanceVisible ? '+$85.714,29 | +8,57%' : '•••• | ••••';
+    });
+
+    function selectSlice(who) {
+      const pctEl = document.getElementById('donut-center-pct');
+      const slice = document.getElementById('silvina-slice');
+      if (who === 'gaston') {
+        pctEl.textContent = '60%';
+        slice.style.strokeWidth = '10';
+      } else {
+        pctEl.textContent = '40%';
+        slice.style.strokeWidth = '14';
+      }
+      if (navigator.vibrate) navigator.vibrate(8);
+    }
+  </script>
+
+
+</body></html>

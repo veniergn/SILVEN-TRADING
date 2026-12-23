@@ -1,0 +1,409 @@
+<!DOCTYPE html><html lang="es-AR"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Operaciones — SILVEN TRADING</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="5a96a2fa420c6e6e===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-green': '#00C477',
+        'on-brand-green': '#002110',
+        'brand-dark': '#073B32',
+        'on-brand-dark': '#FFFFFF',
+        'brand-red': '#F52235',
+        'loss': '#C61829',
+        'on-loss': '#FFFFFF',
+        'positive-bg': '#E6F9F1',
+        'negative-bg': '#FEECEE',
+        'light-primary': '#073B32',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#0A5246',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#007A4A',
+        'light-on-secondary': '#FFFFFF',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#111111',
+        'light-surface-container': '#F4F6F8',
+        'light-on-surface-variant': '#5D5F5D',
+        'light-outline': '#DCE4E0',
+        'dark-primary': '#00C477',
+        'dark-on-primary': '#002110',
+        'dark-primary-container': '#073B32',
+        'dark-on-primary-container': '#CAFBED',
+        'dark-secondary': '#40E190',
+        'dark-on-secondary': '#002110',
+        'dark-surface': '#0B1210',
+        'dark-on-surface': '#F0F1EF',
+        'dark-surface-container': '#131E1B',
+        'dark-on-surface-variant': '#A5ADA9',
+        'dark-outline': '#2A3230',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '28px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'caption': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'caption-xs': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'tactile-press': '100ms',
+        'surface-enter': '280ms',
+        'chart-draw': '900ms',
+        'count-up': '1500ms',
+      },
+      transitionDelay: {
+        'tactile-press': '0ms',
+        'surface-enter': '0ms',
+        'chart-draw': '100ms',
+        'count-up': '0ms',
+      },
+      transitionTimingFunction: {
+        'tactile-press': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'chart-draw': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'count-up': 'cubic-bezier(0.16, 1, 0.3, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased">
+  <div class="min-h-screen max-w-md mx-auto flex flex-col pb-24">
+    <!-- Header -->
+    <header class="px-page-margin pt-gutter-lg pb-gutter-sm flex items-center justify-between">
+      <a href="../inicio/PanelPrincipal.html" aria-label="Volver al inicio" class="inline-flex items-center justify-center w-10 h-10 rounded-full text-light-on-surface dark:text-dark-on-surface active:scale-95 transition-transform duration-tactile-press">
+        <span class="material-symbols-outlined text-headline-md">arrow_back_ios_new</span>
+      </a>
+      <h1 class="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface">Operaciones</h1>
+      <button type="button" onclick="toggleSkeleton()" aria-label="Simular estado de carga" class="inline-flex items-center justify-center w-10 h-10 rounded-full text-light-on-surface-variant">
+        <span class="material-symbols-outlined text-title-md">sync</span>
+      </button>
+    </header>
+
+    <main class="flex flex-col gap-gutter-md px-page-margin pt-gutter-xs">
+      <!-- Result & Date Filters -->
+      <div class="flex items-center gap-gutter-sm overflow-x-auto pb-gutter-xs" role="group" aria-label="Filtros de resultado">
+        <button type="button" onclick="filterOps(&#39;all&#39;, this)" class="op-filter shrink-0 px-gutter-md py-gutter-xs rounded-full bg-brand-green text-on-brand-green font-label text-label-sm">Todas</button>
+        <button type="button" onclick="filterOps(&#39;win&#39;, this)" class="op-filter shrink-0 px-gutter-md py-gutter-xs rounded-full bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-variant font-label text-label-sm">Ganancias</button>
+        <button type="button" onclick="filterOps(&#39;loss&#39;, this)" class="op-filter shrink-0 px-gutter-md py-gutter-xs rounded-full bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-variant font-label text-label-sm">Pérdidas</button>
+        <button type="button" onclick="filterOps(&#39;open&#39;, this)" class="op-filter shrink-0 px-gutter-md py-gutter-xs rounded-full bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-variant font-label text-label-sm">Abiertas</button>
+      </div>
+
+      <!-- Skeleton Loading State -->
+      <div id="ops-skeleton" hidden class="flex flex-col gap-gutter-md">
+        <div class="h-28 rounded-md bg-light-surface-container dark:bg-dark-surface-container animate-pulse"></div>
+        <div class="h-28 rounded-md bg-light-surface-container dark:bg-dark-surface-container animate-pulse"></div>
+        <div class="h-28 rounded-md bg-light-surface-container dark:bg-dark-surface-container animate-pulse"></div>
+      </div>
+
+      <!-- Operations Cards -->
+      <section id="ops-list" class="flex flex-col gap-gutter-md">
+        <!-- 1. Bitcoin — BTC -->
+        <article data-result="win" class="op-card bg-light-surface dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-gutter-sm">
+              <div class="w-9 h-9 rounded-full bg-positive-bg flex items-center justify-center text-light-secondary">
+                <span class="material-symbols-outlined text-title-md">currency_bitcoin</span>
+              </div>
+              <div>
+                <h2 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Bitcoin — BTC</h2>
+                <p class="font-caption text-caption-xs text-light-on-surface-variant">22 Dic 2026 · 14:35 · Compra Spot</p>
+              </div>
+            </div>
+            <span class="px-gutter-sm py-gutter-xs rounded-full bg-positive-bg text-light-secondary font-label text-caption-xs">Cerrada</span>
+          </div>
+          <div class="flex items-center justify-between pt-gutter-xs border-t border-light-outline dark:border-dark-outline tabular-nums">
+            <div>
+              <p class="font-caption text-caption-xs text-light-on-surface-variant">Capital utilizado</p>
+              <p class="font-label text-label-sm">$450.000,00 ARS</p>
+            </div>
+            <div class="text-right">
+              <p class="font-label text-label-lg text-light-secondary">+$28.800,00 ARS</p>
+              <p class="font-caption text-caption-xs text-light-secondary">+6,40%</p>
+            </div>
+          </div>
+        </article>
+
+        <!-- 2. S&P 500 -->
+        <article data-result="win" class="op-card bg-light-surface dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-gutter-sm">
+              <div class="w-9 h-9 rounded-full bg-positive-bg flex items-center justify-center text-light-secondary">
+                <span class="material-symbols-outlined text-title-md">monitoring</span>
+              </div>
+              <div>
+                <h2 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">S&amp;P 500</h2>
+                <p class="font-caption text-caption-xs text-light-on-surface-variant">20 Dic 2026 · 11:20 · Compra Índice</p>
+              </div>
+            </div>
+            <span class="px-gutter-sm py-gutter-xs rounded-full bg-positive-bg text-light-secondary font-label text-caption-xs">Cerrada</span>
+          </div>
+          <div class="flex items-center justify-between pt-gutter-xs border-t border-light-outline dark:border-dark-outline tabular-nums">
+            <div>
+              <p class="font-caption text-caption-xs text-light-on-surface-variant">Capital utilizado</p>
+              <p class="font-label text-label-sm">$380.000,00 ARS</p>
+            </div>
+            <div class="text-right">
+              <p class="font-label text-label-lg text-light-secondary">+$16.340,00 ARS</p>
+              <p class="font-caption text-caption-xs text-light-secondary">+4,30%</p>
+            </div>
+          </div>
+        </article>
+
+        <!-- 3. Nasdaq 100 -->
+        <article data-result="win" class="op-card bg-light-surface dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-gutter-sm">
+              <div class="w-9 h-9 rounded-full bg-positive-bg flex items-center justify-center text-light-secondary">
+                <span class="material-symbols-outlined text-title-md">candlestick_chart</span>
+              </div>
+              <div>
+                <h2 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Nasdaq 100</h2>
+                <p class="font-caption text-caption-xs text-light-on-surface-variant">18 Dic 2026 · 16:05 · Compra Futuros</p>
+              </div>
+            </div>
+            <span class="px-gutter-sm py-gutter-xs rounded-full bg-positive-bg text-light-secondary font-label text-caption-xs">Cerrada</span>
+          </div>
+          <div class="flex items-center justify-between pt-gutter-xs border-t border-light-outline dark:border-dark-outline tabular-nums">
+            <div>
+              <p class="font-caption text-caption-xs text-light-on-surface-variant">Capital utilizado</p>
+              <p class="font-label text-label-sm">$320.000,00 ARS</p>
+            </div>
+            <div class="text-right">
+              <p class="font-label text-label-lg text-light-secondary">+$18.560,00 ARS</p>
+              <p class="font-caption text-caption-xs text-light-secondary">+5,80%</p>
+            </div>
+          </div>
+        </article>
+
+        <!-- 4. Petróleo — WTI (Loss) -->
+        <article data-result="loss" class="op-card bg-light-surface dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-gutter-sm">
+              <div class="w-9 h-9 rounded-full bg-negative-bg flex items-center justify-center text-loss">
+                <span class="material-symbols-outlined text-title-md">oil_barrel</span>
+              </div>
+              <div>
+                <h2 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Petróleo — WTI</h2>
+                <p class="font-caption text-caption-xs text-light-on-surface-variant">16 Dic 2026 · 10:15 · Venta Corta</p>
+              </div>
+            </div>
+            <span class="px-gutter-sm py-gutter-xs rounded-full bg-negative-bg text-loss font-label text-caption-xs">Cerrada</span>
+          </div>
+          <div class="flex items-center justify-between pt-gutter-xs border-t border-light-outline dark:border-dark-outline tabular-nums">
+            <div>
+              <p class="font-caption text-caption-xs text-light-on-surface-variant">Capital utilizado</p>
+              <p class="font-label text-label-sm">$210.000,00 ARS</p>
+            </div>
+            <div class="text-right">
+              <p class="font-label text-label-lg text-loss">-$3.885,00 ARS</p>
+              <p class="font-caption text-caption-xs text-loss">-1,85%</p>
+            </div>
+          </div>
+        </article>
+
+        <!-- 5. Oro -->
+        <article data-result="win" class="op-card bg-light-surface dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-gutter-sm">
+              <div class="w-9 h-9 rounded-full bg-positive-bg flex items-center justify-center text-light-secondary">
+                <span class="material-symbols-outlined text-title-md">diamond</span>
+              </div>
+              <div>
+                <h2 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Oro</h2>
+                <p class="font-caption text-caption-xs text-light-on-surface-variant">14 Dic 2026 · 13:40 · Compra XAU</p>
+              </div>
+            </div>
+            <span class="px-gutter-sm py-gutter-xs rounded-full bg-positive-bg text-light-secondary font-label text-caption-xs">Cerrada</span>
+          </div>
+          <div class="flex items-center justify-between pt-gutter-xs border-t border-light-outline dark:border-dark-outline tabular-nums">
+            <div>
+              <p class="font-caption text-caption-xs text-light-on-surface-variant">Capital utilizado</p>
+              <p class="font-label text-label-sm">$290.000,00 ARS</p>
+            </div>
+            <div class="text-right">
+              <p class="font-label text-label-lg text-light-secondary">+$11.020,00 ARS</p>
+              <p class="font-caption text-caption-xs text-light-secondary">+3,80%</p>
+            </div>
+          </div>
+        </article>
+
+        <!-- 6. Acciones estadounidenses -->
+        <article data-result="win" class="op-card bg-light-surface dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-gutter-sm">
+              <div class="w-9 h-9 rounded-full bg-positive-bg flex items-center justify-center text-light-secondary">
+                <span class="material-symbols-outlined text-title-md">apartment</span>
+              </div>
+              <div>
+                <h2 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Acciones estadounidenses</h2>
+                <p class="font-caption text-caption-xs text-light-on-surface-variant">11 Dic 2026 · 15:10 · Compra NVDA</p>
+              </div>
+            </div>
+            <span class="px-gutter-sm py-gutter-xs rounded-full bg-positive-bg text-light-secondary font-label text-caption-xs">Cerrada</span>
+          </div>
+          <div class="flex items-center justify-between pt-gutter-xs border-t border-light-outline dark:border-dark-outline tabular-nums">
+            <div>
+              <p class="font-caption text-caption-xs text-light-on-surface-variant">Capital utilizado</p>
+              <p class="font-label text-label-sm">$260.000,00 ARS</p>
+            </div>
+            <div class="text-right">
+              <p class="font-label text-label-lg text-light-secondary">+$10.920,00 ARS</p>
+              <p class="font-caption text-caption-xs text-light-secondary">+4,20%</p>
+            </div>
+          </div>
+        </article>
+
+        <!-- 7. HYPE (Open) -->
+        <article data-result="win" data-status="open" class="op-card bg-light-surface dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-gutter-sm">
+              <div class="w-9 h-9 rounded-full bg-positive-bg flex items-center justify-center text-light-secondary">
+                <span class="material-symbols-outlined text-title-md">bolt</span>
+              </div>
+              <div>
+                <h2 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">HYPE</h2>
+                <p class="font-caption text-caption-xs text-light-on-surface-variant">23 Dic 2026 · 09:05 · Compra Spot</p>
+              </div>
+            </div>
+            <span class="px-gutter-sm py-gutter-xs rounded-full bg-brand-green text-on-brand-green font-label text-caption-xs">Abierta</span>
+          </div>
+          <div class="flex items-center justify-between pt-gutter-xs border-t border-light-outline dark:border-dark-outline tabular-nums">
+            <div>
+              <p class="font-caption text-caption-xs text-light-on-surface-variant">Capital utilizado</p>
+              <p class="font-label text-label-sm">$180.000,00 ARS</p>
+            </div>
+            <div class="text-right">
+              <p class="font-label text-label-lg text-light-secondary">+$2.520,00 ARS</p>
+              <p class="font-caption text-caption-xs text-light-secondary">+1,40%</p>
+            </div>
+          </div>
+        </article>
+
+        <!-- 8. Otros activos -->
+        <article data-result="win" class="op-card bg-light-surface dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-gutter-sm">
+              <div class="w-9 h-9 rounded-full bg-positive-bg flex items-center justify-center text-light-secondary">
+                <span class="material-symbols-outlined text-title-md">token</span>
+              </div>
+              <div>
+                <h2 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Otros activos</h2>
+                <p class="font-caption text-caption-xs text-light-on-surface-variant">09 Dic 2026 · 17:45 · Compra ETH/USDT</p>
+              </div>
+            </div>
+            <span class="px-gutter-sm py-gutter-xs rounded-full bg-positive-bg text-light-secondary font-label text-caption-xs">Cerrada</span>
+          </div>
+          <div class="flex items-center justify-between pt-gutter-xs border-t border-light-outline dark:border-dark-outline tabular-nums">
+            <div>
+              <p class="font-caption text-caption-xs text-light-on-surface-variant">Capital utilizado</p>
+              <p class="font-label text-label-sm">$150.000,00 ARS</p>
+            </div>
+            <div class="text-right">
+              <p class="font-label text-label-lg text-light-secondary">+$1.439,29 ARS</p>
+              <p class="font-caption text-caption-xs text-light-secondary">+0,96%</p>
+            </div>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <!-- Fixed Bottom Navigation Bar -->
+    <nav aria-label="Navegación principal" class="fixed bottom-0 left-0 right-0 z-30 bg-light-surface dark:bg-dark-surface border-t border-light-outline dark:border-dark-outline">
+      <div class="max-w-md mx-auto grid grid-cols-5 items-center h-16 px-gutter-sm">
+        <a href="../inicio/PanelPrincipal.html" class="flex flex-col items-center justify-center gap-gutter-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          <span class="material-symbols-outlined text-headline-md">home</span>
+          <span class="font-label text-caption-xs">Inicio</span>
+        </a>
+        <a href="../resumen/ResumenDeInversion.html" class="flex flex-col items-center justify-center gap-gutter-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          <span class="material-symbols-outlined text-headline-md">trending_up</span>
+          <span class="font-label text-caption-xs">Portafolio</span>
+        </a>
+        <div class="flex items-center justify-center">
+          <a href="../inicio/PanelPrincipal.html" aria-label="Acciones rápidas" class="w-12 h-12 -mt-5 rounded-full bg-brand-green text-on-brand-green shadow-lg flex items-center justify-center">
+            <span class="material-symbols-outlined text-headline-lg">add</span>
+          </a>
+        </div>
+        <a href="../movimientos/HistorialMovimientos.html" class="flex flex-col items-center justify-center gap-gutter-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          <span class="material-symbols-outlined text-headline-md">history</span>
+          <span class="font-label text-caption-xs">Movimientos</span>
+        </a>
+        <a href="../admin/PanelAdminGaston.html" class="flex flex-col items-center justify-center gap-gutter-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          <span class="material-symbols-outlined text-headline-md">person</span>
+          <span class="font-label text-caption-xs">Perfil</span>
+        </a>
+      </div>
+    </nav>
+  </div>
+
+  <script>
+    function filterOps(type, btn) {
+      document.querySelectorAll('.op-filter').forEach(b => {
+        b.classList.remove('bg-brand-green', 'text-on-brand-green');
+        b.classList.add('bg-light-surface-container', 'text-light-on-surface-variant');
+      });
+      btn.classList.add('bg-brand-green', 'text-on-brand-green');
+      btn.classList.remove('bg-light-surface-container', 'text-light-on-surface-variant');
+
+      document.querySelectorAll('.op-card').forEach(card => {
+        if (type === 'all') card.hidden = false;
+        else if (type === 'open') card.hidden = card.dataset.status !== 'open';
+        else card.hidden = card.dataset.result !== type;
+      });
+    }
+
+    function toggleSkeleton() {
+      const skel = document.getElementById('ops-skeleton');
+      const list = document.getElementById('ops-list');
+      skel.hidden = false;
+      list.hidden = true;
+      setTimeout(() => {
+        skel.hidden = true;
+        list.hidden = false;
+      }, 650);
+    }
+  </script>
+
+
+</body></html>

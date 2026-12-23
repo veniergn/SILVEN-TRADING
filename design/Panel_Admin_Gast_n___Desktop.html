@@ -1,0 +1,289 @@
+<!DOCTYPE html><html lang="es-AR"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panel Admin Gastón (Desktop) — SILVEN TRADING</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="5a96a2fa420c6e6e===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-green': '#00C477',
+        'on-brand-green': '#002110',
+        'brand-dark': '#073B32',
+        'on-brand-dark': '#FFFFFF',
+        'brand-red': '#F52235',
+        'loss': '#C61829',
+        'on-loss': '#FFFFFF',
+        'positive-bg': '#E6F9F1',
+        'negative-bg': '#FEECEE',
+        'light-primary': '#073B32',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#0A5246',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#007A4A',
+        'light-on-secondary': '#FFFFFF',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#111111',
+        'light-surface-container': '#F4F6F8',
+        'light-on-surface-variant': '#5D5F5D',
+        'light-outline': '#DCE4E0',
+        'dark-primary': '#00C477',
+        'dark-on-primary': '#002110',
+        'dark-primary-container': '#073B32',
+        'dark-on-primary-container': '#CAFBED',
+        'dark-secondary': '#40E190',
+        'dark-on-secondary': '#002110',
+        'dark-surface': '#0B1210',
+        'dark-on-surface': '#F0F1EF',
+        'dark-surface-container': '#131E1B',
+        'dark-on-surface-variant': '#A5ADA9',
+        'dark-outline': '#2A3230',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '28px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'caption': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'caption-xs': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'tactile-press': '100ms',
+        'surface-enter': '280ms',
+        'chart-draw': '900ms',
+        'count-up': '1500ms',
+      },
+      transitionDelay: {
+        'tactile-press': '0ms',
+        'surface-enter': '0ms',
+        'chart-draw': '100ms',
+        'count-up': '0ms',
+      },
+      transitionTimingFunction: {
+        'tactile-press': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'chart-draw': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'count-up': 'cubic-bezier(0.16, 1, 0.3, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface-container text-light-on-surface font-body antialiased">
+  <div class="min-h-screen flex">
+    <!-- Persistent Desktop Sidebar -->
+    <aside class="w-64 shrink-0 bg-light-surface border-r border-light-outline flex flex-col justify-between p-gutter-xl">
+      <div class="flex flex-col gap-gutter-xl">
+        <!-- Original SILVEN TRADING Logo -->
+        <div class="flex flex-col items-start">
+          <svg width="144" height="54" viewBox="0 0 180 68" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="SILVEN TRADING — Capital con visión">
+            <line x1="74" y1="5" x2="74" y2="30" stroke="#00C477" stroke-width="2" stroke-linecap="round"></line>
+            <rect x="70" y="10" width="8" height="14" rx="1" fill="#00C477"></rect>
+            <line x1="90" y1="2" x2="90" y2="28" stroke="#F52235" stroke-width="2" stroke-linecap="round"></line>
+            <rect x="86" y="7" width="8" height="16" rx="1" fill="#F52235"></rect>
+            <line x1="106" y1="1" x2="106" y2="25" stroke="#00C477" stroke-width="2" stroke-linecap="round"></line>
+            <rect x="102" y="5" width="8" height="15" rx="1" fill="#00C477"></rect>
+            <text x="90" y="45" text-anchor="middle" font-family="Inter, sans-serif" font-weight="800" font-size="16" letter-spacing="0.4" fill="#111111">SILVEN TRADING</text>
+            <text x="90" y="57" text-anchor="middle" font-family="Inter, sans-serif" font-weight="500" font-size="7.2" letter-spacing="2.2" fill="#5D5F5D">CAPITAL CON VISIÓN</text>
+          </svg>
+        </div>
+
+        <nav class="flex flex-col gap-gutter-xs" aria-label="Navegación administrativa">
+          <a href="#" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT bg-light-primary text-light-on-primary font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-md">dashboard</span>
+            Resumen del fondo
+          </a>
+          <a href="../operaciones/HistorialOperaciones.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-md">candlestick_chart</span>
+            Operaciones
+          </a>
+          <a href="../movimientos/HistorialMovimientos.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-md">history</span>
+            Movimientos y cuotas
+          </a>
+          <a href="../reportes/PanelReportes.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-md">picture_as_pdf</span>
+            Reportes PDF
+          </a>
+          <a href="../notificaciones/CentroNotificaciones.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-md">notifications</span>
+            Notificaciones
+          </a>
+        </nav>
+      </div>
+
+      <div class="pt-gutter-lg border-t border-light-outline flex items-center justify-between">
+        <div>
+          <p class="font-label text-label-lg">Gastón</p>
+          <p class="font-caption text-caption-xs text-light-secondary">Administrador</p>
+        </div>
+        <a href="../inicio/PanelPrincipal.html" class="p-gutter-sm rounded-full bg-light-surface-container text-light-on-surface" title="Vista inversor">
+          <span class="material-symbols-outlined text-title-md">smartphone</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Desktop Workspace -->
+    <main class="flex-1 p-gutter-xl max-w-6xl mx-auto flex flex-col gap-gutter-xl">
+      <!-- Top Bar -->
+      <header class="flex items-center justify-between">
+        <div>
+          <h1 class="font-headline text-headline-lg text-light-on-surface">Panel de Administración — Gastón</h1>
+          <p class="font-body text-body-md text-light-on-surface-variant">Gestión de inversores, carga de operaciones en USDT/USDC, cuotas y tipo de cambio ARS.</p>
+        </div>
+        <div class="flex items-center gap-gutter-md">
+          <button type="button" onclick="openDesktopModal(&#39;Actualizar tipo de cambio ARS&#39;)" class="px-gutter-lg py-gutter-sm rounded-full bg-light-surface border border-light-outline font-label text-label-lg text-light-on-surface">
+            TC: $1.785,71 ARS
+          </button>
+          <button type="button" onclick="openDesktopModal(&#39;Cargar operación (USDT/USDC)&#39;)" class="inline-flex items-center gap-gutter-xs px-gutter-xl py-gutter-sm rounded-full bg-brand-green text-on-brand-green font-label text-label-lg shadow-sm">
+            <span class="material-symbols-outlined text-title-md">add</span>
+            Cargar operación
+          </button>
+        </div>
+      </header>
+
+      <!-- KPI Cards Row -->
+      <section class="grid grid-cols-3 gap-gutter-lg">
+        <article class="rounded-lg p-gutter-xl bg-gradient-to-br from-brand-dark to-dark-surface text-on-brand-dark shadow-md">
+          <p class="font-label text-label-sm text-on-brand-dark/80">Capital total administrado</p>
+          <p class="font-display text-display-lg-mobile text-on-brand-dark tabular-nums mt-gutter-xs">$2.714.285,71</p>
+          <p class="font-caption text-caption-xs text-brand-green mt-gutter-xs">1.520,00 USDT · +8,57% acumulado</p>
+        </article>
+        <article class="rounded-lg p-gutter-xl bg-light-surface border border-light-outline shadow-sm">
+          <p class="font-label text-label-sm text-light-on-surface-variant">Ganancia neta distribuida</p>
+          <p class="font-display text-display-lg-mobile text-light-secondary tabular-nums mt-gutter-xs">+$214.285,72</p>
+          <p class="font-caption text-caption-xs text-light-on-surface-variant mt-gutter-xs">+120,00 USDT (48 Silvina / 72 Gastón)</p>
+        </article>
+        <article class="rounded-lg p-gutter-xl bg-light-surface border border-light-outline shadow-sm">
+          <p class="font-label text-label-sm text-light-on-surface-variant">Inversores activos</p>
+          <p class="font-display text-display-lg-mobile text-light-on-surface tabular-nums mt-gutter-xs">2</p>
+          <p class="font-caption text-caption-xs text-light-on-surface-variant mt-gutter-xs">Sistema de cuotas valuadas al movimiento</p>
+        </article>
+      </section>
+
+      <!-- Investors Table + Audit Log -->
+      <section class="grid grid-cols-3 gap-gutter-lg items-start">
+        <!-- Investors Table (2 cols) -->
+        <article class="col-span-2 bg-light-surface border border-light-outline rounded-md p-gutter-xl shadow-sm">
+          <div class="flex items-center justify-between mb-gutter-lg">
+            <h2 class="font-headline text-headline-md">Saldos y cuotas por inversor</h2>
+            <button type="button" onclick="openDesktopModal(&#39;Crear nuevo inversor&#39;)" class="font-label text-label-sm text-light-secondary">+ Nuevo inversor</button>
+          </div>
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-light-outline text-light-on-surface-variant font-label text-caption-xs">
+                <th class="pb-gutter-sm">Inversor</th>
+                <th class="pb-gutter-sm">Aporte inicial</th>
+                <th class="pb-gutter-sm">Participación</th>
+                <th class="pb-gutter-sm">Ganancia</th>
+                <th class="pb-gutter-sm text-right">Saldo actual</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-light-outline font-body text-body-md tabular-nums">
+              <tr>
+                <td class="py-gutter-md font-label text-label-lg">Silvina Gómez</td>
+                <td class="py-gutter-md">$1.000.000,00</td>
+                <td class="py-gutter-md">40%</td>
+                <td class="py-gutter-md text-light-secondary">+$85.714,29</td>
+                <td class="py-gutter-md text-right font-headline">$1.085.714,29</td>
+              </tr>
+              <tr>
+                <td class="py-gutter-md font-label text-label-lg">Gastón (Socio)</td>
+                <td class="py-gutter-md">$1.500.000,00</td>
+                <td class="py-gutter-md">60%</td>
+                <td class="py-gutter-md text-light-secondary">+$128.571,43</td>
+                <td class="py-gutter-md text-right font-headline">$1.628.571,43</td>
+              </tr>
+            </tbody>
+          </table>
+        </article>
+
+        <!-- Audit Log (1 col) -->
+        <article class="bg-light-surface border border-light-outline rounded-md p-gutter-xl shadow-sm flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between">
+            <h2 class="font-headline text-title-md">Historial auditable</h2>
+            <button type="button" onclick="openDesktopModal(&#39;Ajuste auditable&#39;)" class="font-label text-caption-xs text-light-secondary">+ Ajuste</button>
+          </div>
+          <div class="flex flex-col divide-y divide-light-outline text-caption-xs">
+            <div class="py-gutter-sm">
+              <p class="font-label text-label-sm">Resultado +120 USDT distribuido</p>
+              <p class="text-light-on-surface-variant">22 Dic 2026 · Gastón</p>
+            </div>
+            <div class="py-gutter-sm">
+              <p class="font-label text-label-sm">TC actualizado a $1.785,71 ARS</p>
+              <p class="text-light-on-surface-variant">01 Dic 2026 · Gastón</p>
+            </div>
+            <div class="py-gutter-sm">
+              <p class="font-label text-label-sm">Aporte inicial Silvina ($1M ARS)</p>
+              <p class="text-light-on-surface-variant">01 Dic 2026 · Gastón</p>
+            </div>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <!-- Desktop Modal -->
+  <div id="desktop-modal" hidden class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-gutter-lg">
+    <div class="w-full max-w-md bg-light-surface rounded-lg p-gutter-xl shadow-xl border border-light-outline flex flex-col gap-gutter-md">
+      <div class="flex items-center justify-between">
+        <h3 id="desktop-modal-title" class="font-headline text-title-md">Cargar operación</h3>
+        <button type="button" onclick="document.getElementById(&#39;desktop-modal&#39;).hidden = true" class="p-gutter-xs text-light-on-surface-variant">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+      <input type="text" placeholder="Ej. +120 USDT · Bitcoin BTC" class="w-full px-gutter-lg py-gutter-md rounded-DEFAULT bg-light-surface-container border border-light-outline font-body text-body-md">
+      <button type="button" onclick="document.getElementById(&#39;desktop-modal&#39;).hidden = true" class="w-full py-gutter-md rounded-full bg-brand-green text-on-brand-green font-label text-label-lg">
+        Guardar y recalcular cuotas
+      </button>
+    </div>
+  </div>
+
+  <script>
+    function openDesktopModal(title) {
+      document.getElementById('desktop-modal-title').textContent = title;
+      document.getElementById('desktop-modal').hidden = false;
+    }
+  </script>
+
+
+</body></html>

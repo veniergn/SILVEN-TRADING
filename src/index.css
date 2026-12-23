@@ -1,0 +1,222 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  /* Brand & semantic colors */
+  --color-brand-green: #00C477;
+  --color-on-brand-green: #002110;
+  --color-brand-dark: #073B32;
+  --color-on-brand-dark: #FFFFFF;
+  --color-brand-red: #F52235;
+  --color-loss: #C61829;
+  --color-on-loss: #FFFFFF;
+  --color-positive-bg: #E6F9F1;
+  --color-negative-bg: #FEECEE;
+
+  /* Light theme tokens */
+  --color-light-primary: #073B32;
+  --color-light-on-primary: #FFFFFF;
+  --color-light-primary-container: #0A5246;
+  --color-light-on-primary-container: #FFFFFF;
+  --color-light-secondary: #007A4A;
+  --color-light-on-secondary: #FFFFFF;
+  --color-light-surface: #FFFFFF;
+  --color-light-on-surface: #111111;
+  --color-light-surface-container: #F4F6F8;
+  --color-light-on-surface-variant: #5D5F5D;
+  --color-light-outline: #DCE4E0;
+
+  /* Dark theme tokens */
+  --color-dark-primary: #00C477;
+  --color-dark-on-primary: #002110;
+  --color-dark-primary-container: #073B32;
+  --color-dark-on-primary-container: #CAFBED;
+  --color-dark-secondary: #40E190;
+  --color-dark-on-secondary: #002110;
+  --color-dark-surface: #0B1210;
+  --color-dark-on-surface: #F0F1EF;
+  --color-dark-surface-container: #131E1B;
+  --color-dark-on-surface-variant: #A5ADA9;
+  --color-dark-outline: #2A3230;
+
+  /* Typography */
+  --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-headline: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-title: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-body: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-label: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-caption: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+
+  /* Spacing tokens */
+  --spacing-gutter-xs: 4px;
+  --spacing-gutter-sm: 8px;
+  --spacing-gutter-md: 12px;
+  --spacing-gutter-lg: 16px;
+  --spacing-gutter-xl: 24px;
+  --spacing-section: 28px;
+  --spacing-page-margin: 16px;
+
+  /* Radius tokens */
+  --radius-sm: 8px;
+  --radius-card: 16px;
+  --radius-hero: 20px;
+  --radius-sheet: 24px;
+}
+
+.material-symbols-outlined {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+.material-symbols-outlined.filled {
+  font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+}
+
+/* Signature Stitch Animations */
+@keyframes logoFadeIn {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes candleGrow {
+  0% {
+    opacity: 0;
+    transform: scaleY(0.2);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+
+@keyframes drawLine {
+  from {
+    stroke-dashoffset: 240;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes drawChart {
+  from {
+    stroke-dashoffset: 480;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes cardEnter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes barGrow {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+.animate-logo {
+  animation: logoFadeIn 650ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.candle-1 {
+  transform-origin: bottom center;
+  animation: candleGrow 500ms 120ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.candle-2 {
+  transform-origin: bottom center;
+  animation: candleGrow 500ms 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.candle-3 {
+  transform-origin: bottom center;
+  animation: candleGrow 500ms 360ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.sparkline-path {
+  stroke-dasharray: 240;
+  stroke-dashoffset: 240;
+  animation: drawLine 900ms 150ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.chart-line-anim {
+  stroke-dasharray: 480;
+  stroke-dashoffset: 480;
+  animation: drawChart 900ms 100ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.card-stagger-1 {
+  animation: cardEnter 350ms 0ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.card-stagger-2 {
+  animation: cardEnter 350ms 80ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.card-stagger-3 {
+  animation: cardEnter 350ms 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.card-stagger-4 {
+  animation: cardEnter 350ms 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.bar-anim {
+  transform-origin: bottom;
+  animation: barGrow 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Scrollbar polish for filter rows */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-logo,
+  .candle-1,
+  .candle-2,
+  .candle-3,
+  .sparkline-path,
+  .chart-line-anim,
+  .card-stagger-1,
+  .card-stagger-2,
+  .card-stagger-3,
+  .card-stagger-4,
+  .bar-anim {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    stroke-dashoffset: 0 !important;
+  }
+}

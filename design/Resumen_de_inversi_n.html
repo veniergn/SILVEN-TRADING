@@ -1,0 +1,369 @@
+<!DOCTYPE html><html lang="es-AR"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Resumen de inversión — SILVEN TRADING</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="5a96a2fa420c6e6e===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-green': '#00C477',
+        'on-brand-green': '#002110',
+        'brand-dark': '#073B32',
+        'on-brand-dark': '#FFFFFF',
+        'brand-red': '#F52235',
+        'loss': '#C61829',
+        'on-loss': '#FFFFFF',
+        'positive-bg': '#E6F9F1',
+        'negative-bg': '#FEECEE',
+        'light-primary': '#073B32',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#0A5246',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#007A4A',
+        'light-on-secondary': '#FFFFFF',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#111111',
+        'light-surface-container': '#F4F6F8',
+        'light-on-surface-variant': '#5D5F5D',
+        'light-outline': '#DCE4E0',
+        'dark-primary': '#00C477',
+        'dark-on-primary': '#002110',
+        'dark-primary-container': '#073B32',
+        'dark-on-primary-container': '#CAFBED',
+        'dark-secondary': '#40E190',
+        'dark-on-secondary': '#002110',
+        'dark-surface': '#0B1210',
+        'dark-on-surface': '#F0F1EF',
+        'dark-surface-container': '#131E1B',
+        'dark-on-surface-variant': '#A5ADA9',
+        'dark-outline': '#2A3230',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '28px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'caption': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'caption-xs': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'tactile-press': '100ms',
+        'surface-enter': '280ms',
+        'chart-draw': '900ms',
+        'count-up': '1500ms',
+      },
+      transitionDelay: {
+        'tactile-press': '0ms',
+        'surface-enter': '0ms',
+        'chart-draw': '100ms',
+        'count-up': '0ms',
+      },
+      transitionTimingFunction: {
+        'tactile-press': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'chart-draw': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'count-up': 'cubic-bezier(0.16, 1, 0.3, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    @keyframes drawChart {
+      from { stroke-dashoffset: 420; }
+      to { stroke-dashoffset: 0; }
+    }
+    .chart-line-anim { stroke-dasharray: 420; stroke-dashoffset: 420; animation: drawChart 900ms 100ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    @media (prefers-reduced-motion: reduce) {
+      .chart-line-anim { animation: none !important; stroke-dashoffset: 0; }
+    }
+  </style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased">
+  <div class="min-h-screen max-w-md mx-auto flex flex-col pb-24">
+    <!-- Contextual Header -->
+    <header class="px-page-margin pt-gutter-lg pb-gutter-sm flex flex-col items-center gap-gutter-sm">
+      <div class="w-full flex items-center justify-between">
+        <a href="../inicio/PanelPrincipal.html" aria-label="Volver al inicio" class="inline-flex items-center justify-center w-10 h-10 rounded-full text-light-on-surface dark:text-dark-on-surface active:scale-95 transition-transform duration-tactile-press">
+          <span class="material-symbols-outlined text-headline-md">arrow_back_ios_new</span>
+        </a>
+        <h1 class="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface">Resumen de inversión</h1>
+        <div class="w-10"></div>
+      </div>
+
+      <!-- Original SILVEN TRADING Logo -->
+      <svg width="132" height="48" viewBox="0 0 180 68" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="SILVEN TRADING — Capital con visión">
+        <line x1="74" y1="5" x2="74" y2="30" stroke="#00C477" stroke-width="2" stroke-linecap="round"></line>
+        <rect x="70" y="10" width="8" height="14" rx="1" fill="#00C477"></rect>
+        <line x1="90" y1="2" x2="90" y2="28" stroke="#F52235" stroke-width="2" stroke-linecap="round"></line>
+        <rect x="86" y="7" width="8" height="16" rx="1" fill="#F52235"></rect>
+        <line x1="106" y1="1" x2="106" y2="25" stroke="#00C477" stroke-width="2" stroke-linecap="round"></line>
+        <rect x="102" y="5" width="8" height="15" rx="1" fill="#00C477"></rect>
+        <text x="90" y="45" text-anchor="middle" font-family="Inter, sans-serif" font-weight="800" font-size="16" letter-spacing="0.4" fill="currentColor">SILVEN TRADING</text>
+        <text x="90" y="57" text-anchor="middle" font-family="Inter, sans-serif" font-weight="500" font-size="7.2" letter-spacing="2.2" fill="#5D5F5D">CAPITAL CON VISIÓN</text>
+      </svg>
+    </header>
+
+    <main class="flex flex-col gap-gutter-lg px-page-margin pt-gutter-xs">
+      <!-- Segmented Tabs -->
+      <div data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal">
+        <div role="tablist" aria-label="Secciones de resumen" class="grid grid-cols-3 p-gutter-xs rounded-full bg-light-surface-container dark:bg-dark-surface-container">
+          <button role="tab" aria-selected="true" onclick="switchTab(&#39;general&#39;, this)" class="tab-btn py-gutter-sm px-gutter-sm rounded-full bg-brand-green text-on-brand-green font-label text-label-sm transition-colors duration-tactile-press">
+            General
+          </button>
+          <button role="tab" aria-selected="false" onclick="switchTab(&#39;rendimiento&#39;, this)" class="tab-btn py-gutter-sm px-gutter-sm rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm transition-colors duration-tactile-press">
+            Rendimiento
+          </button>
+          <button role="tab" aria-selected="false" onclick="switchTab(&#39;movimientos&#39;, this)" class="tab-btn py-gutter-sm px-gutter-sm rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm transition-colors duration-tactile-press">
+            Movimientos
+          </button>
+        </div>
+      </div>
+
+      <!-- Tab Panel: General -->
+      <div id="tab-general" class="flex flex-col gap-gutter-lg">
+        <!-- Evolution Chart Card -->
+        <article class="relative bg-light-surface dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline rounded-md p-gutter-lg shadow-sm">
+          <div class="flex items-start justify-between mb-gutter-xs">
+            <div>
+              <h2 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Evolución de tu cuenta</h2>
+              <p id="chart-pct" class="font-display text-headline-lg text-light-secondary dark:text-dark-secondary tabular-nums mt-gutter-xs">+8,57%</p>
+              <p class="font-body text-caption-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">Desde el inicio</p>
+            </div>
+            <button type="button" onclick="document.getElementById(&#39;tooltip-box&#39;).hidden = !document.getElementById(&#39;tooltip-box&#39;).hidden" aria-label="Información del gráfico" class="text-light-on-surface-variant dark:text-dark-on-surface-variant p-gutter-xs">
+              <span class="material-symbols-outlined text-title-md">info</span>
+            </button>
+          </div>
+
+          <!-- Floating Interactive Tooltip -->
+          <div id="tooltip-box" hidden class="mb-gutter-sm p-gutter-sm rounded-DEFAULT bg-brand-dark text-on-brand-dark flex items-center justify-between text-caption-xs tabular-nums shadow-md">
+            <span id="tt-date">18 Dic 2026</span>
+            <span id="tt-bal" class="font-semibold">$1.085.714,29</span>
+            <span id="tt-gain" class="text-brand-green font-semibold">+$85.714,29 (+8,57%)</span>
+          </div>
+
+          <!-- Interactive SVG Area Chart -->
+          <div class="relative w-full h-36 my-gutter-sm">
+            <svg viewBox="0 0 320 120" class="w-full h-full overflow-visible" role="img" aria-label="Gráfico de evolución de cuenta">
+              <defs>
+                <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#00C477" stop-opacity="0.28"></stop>
+                  <stop offset="100%" stop-color="#00C477" stop-opacity="0"></stop>
+                </linearGradient>
+              </defs>
+              <path id="area-path" d="M 8 98 Q 48 86, 80 88 T 152 68 T 224 46 T 312 18 L 312 115 L 8 115 Z" fill="url(#areaGrad)"></path>
+              <path id="line-path" d="M 8 98 Q 48 86, 80 88 T 152 68 T 224 46 T 312 18" fill="none" stroke="#00C477" stroke-width="2.8" stroke-linecap="round" class="chart-line-anim"></path>
+              <!-- Interactive Points -->
+              <circle cx="80" cy="88" r="5" fill="#00C477" class="cursor-pointer opacity-60 hover:opacity-100" onclick="showPoint(&#39;01 Dic 2026&#39;, &#39;$1.021.400,00&#39;, &#39;+$21.400,00 (+2,14%)&#39;)"></circle>
+              <circle cx="152" cy="68" r="5" fill="#00C477" class="cursor-pointer opacity-60 hover:opacity-100" onclick="showPoint(&#39;08 Dic 2026&#39;, &#39;$1.048.900,00&#39;, &#39;+$48.900,00 (+4,89%)&#39;)"></circle>
+              <circle cx="224" cy="46" r="5" fill="#00C477" class="cursor-pointer opacity-60 hover:opacity-100" onclick="showPoint(&#39;14 Dic 2026&#39;, &#39;$1.069.200,00&#39;, &#39;+$69.200,00 (+6,92%)&#39;)"></circle>
+              <circle cx="312" cy="18" r="5" fill="#00C477" class="cursor-pointer" onclick="showPoint(&#39;23 Dic 2026&#39;, &#39;$1.085.714,29&#39;, &#39;+$85.714,29 (+8,57%)&#39;)"></circle>
+              <circle cx="312" cy="18" r="10" fill="#00C477" fill-opacity="0.22" class="pointer-events-none"></circle>
+            </svg>
+          </div>
+
+          <!-- 7 Time Filters -->
+          <div class="grid grid-cols-7 gap-gutter-xs pt-gutter-xs" role="group" aria-label="Filtros temporales">
+            <button type="button" onclick="selectPeriod(&#39;1D&#39;, &#39;+0,42%&#39;, this)" class="period-btn py-gutter-xs rounded-full font-label text-caption-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">1D</button>
+            <button type="button" onclick="selectPeriod(&#39;1S&#39;, &#39;+1,85%&#39;, this)" class="period-btn py-gutter-xs rounded-full font-label text-caption-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">1S</button>
+            <button type="button" onclick="selectPeriod(&#39;1M&#39;, &#39;+8,57%&#39;, this)" class="period-btn py-gutter-xs rounded-full bg-brand-green text-on-brand-green font-label text-caption-xs">1M</button>
+            <button type="button" onclick="selectPeriod(&#39;3M&#39;, &#39;+8,57%&#39;, this)" class="period-btn py-gutter-xs rounded-full font-label text-caption-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">3M</button>
+            <button type="button" onclick="selectPeriod(&#39;6M&#39;, &#39;+8,57%&#39;, this)" class="period-btn py-gutter-xs rounded-full font-label text-caption-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">6M</button>
+            <button type="button" onclick="selectPeriod(&#39;1A&#39;, &#39;+8,57%&#39;, this)" class="period-btn py-gutter-xs rounded-full font-label text-caption-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">1A</button>
+            <button type="button" onclick="selectPeriod(&#39;Hist.&#39;, &#39;+8,57%&#39;, this)" class="period-btn py-gutter-xs rounded-full font-label text-caption-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">Hist.</button>
+          </div>
+        </article>
+
+        <!-- Detail Card -->
+        <article class="bg-light-surface dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline rounded-md p-gutter-lg shadow-sm">
+          <h2 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface mb-gutter-md">Detalle</h2>
+          <div class="flex flex-col divide-y divide-light-outline dark:divide-dark-outline">
+            <div class="flex items-center justify-between py-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="material-symbols-outlined text-title-md text-light-secondary dark:text-dark-secondary">payments</span>
+                <span class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Inversión inicial</span>
+              </div>
+              <span class="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface tabular-nums">$1.000.000,00</span>
+            </div>
+            <div class="flex items-center justify-between py-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="material-symbols-outlined text-title-md text-light-secondary dark:text-dark-secondary">trending_up</span>
+                <span class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Ganancia acumulada</span>
+              </div>
+              <span class="font-label text-label-lg text-light-secondary dark:text-dark-secondary tabular-nums">$85.714,29</span>
+            </div>
+            <div class="flex items-center justify-between py-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="material-symbols-outlined text-title-md text-light-secondary dark:text-dark-secondary">bar_chart</span>
+                <span class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Saldo actual</span>
+              </div>
+              <span class="font-headline text-label-lg text-light-on-surface dark:text-dark-on-surface tabular-nums">$1.085.714,29</span>
+            </div>
+            <div class="flex items-center justify-between py-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="material-symbols-outlined text-title-md text-light-secondary dark:text-dark-secondary">percent</span>
+                <span class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Rendimiento acumulado</span>
+              </div>
+              <span class="font-label text-label-lg text-light-secondary dark:text-dark-secondary tabular-nums">+8,57%</span>
+            </div>
+            <div class="flex items-center justify-between py-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="material-symbols-outlined text-title-md text-light-secondary dark:text-dark-secondary">pie_chart</span>
+                <span class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Participación en el fondo</span>
+              </div>
+              <span class="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface tabular-nums">40%</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- Highlighted Total Fund Card -->
+        <section class="rounded-lg p-gutter-lg bg-gradient-to-br from-brand-dark to-dark-surface text-on-brand-dark shadow-md flex items-center gap-gutter-md">
+          <div class="w-11 h-11 rounded-full bg-brand-green/20 flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-headline-md text-brand-green">account_balance_wallet</span>
+          </div>
+          <div class="flex-1">
+            <p class="font-label text-label-sm text-on-brand-dark/85">Fondo total — SILVEN TRADING</p>
+            <div class="flex items-center justify-between gap-gutter-sm mt-gutter-xs">
+              <span class="font-headline text-headline-md text-on-brand-dark tabular-nums">$2.714.285,71</span>
+              <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-brand-green text-on-brand-green font-label text-caption-xs tabular-nums">
+                ↑ +8,57%
+              </span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Tab Panel: Rendimiento (hidden by default) -->
+      <div id="tab-rendimiento" hidden class="flex flex-col gap-gutter-md">
+        <article class="bg-light-surface dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-sm">
+          <h2 class="font-title text-title-md">Desglose Trading vs Tipo de Cambio</h2>
+          <div class="flex items-center justify-between py-gutter-xs">
+            <span class="font-body text-body-md text-light-on-surface-variant">Resultado neto en USDT (48 USDT)</span>
+            <span class="font-label text-label-lg text-light-secondary tabular-nums">+$85.714,29 ARS</span>
+          </div>
+          <div class="flex items-center justify-between py-gutter-xs">
+            <span class="font-body text-body-md text-light-on-surface-variant">Variación tipo de cambio</span>
+            <span class="font-label text-label-lg text-light-on-surface tabular-nums">$0,00 ARS (0,00%)</span>
+          </div>
+        </article>
+      </div>
+
+      <!-- Tab Panel: Movimientos (hidden by default) -->
+      <div id="tab-movimientos" hidden class="flex flex-col gap-gutter-sm">
+        <div class="bg-light-surface dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline rounded-md p-gutter-lg flex items-center justify-between">
+          <div>
+            <p class="font-label text-label-lg">Ganancia distribuida (+48 USDT)</p>
+            <p class="font-caption text-caption-xs text-light-on-surface-variant">22 Dic 2026</p>
+          </div>
+          <span class="font-label text-label-lg text-light-secondary tabular-nums">+$85.714,29</span>
+        </div>
+        <a href="../movimientos/HistorialMovimientos.html" class="text-center font-label text-label-sm text-light-secondary py-gutter-sm">
+          Ver historial completo →
+        </a>
+      </div>
+    </main>
+
+    <!-- Fixed Bottom Navigation Bar -->
+    <nav aria-label="Navegación principal" class="fixed bottom-0 left-0 right-0 z-30 bg-light-surface dark:bg-dark-surface border-t border-light-outline dark:border-dark-outline">
+      <div class="max-w-md mx-auto grid grid-cols-5 items-center h-16 px-gutter-sm">
+        <a href="../inicio/PanelPrincipal.html" class="flex flex-col items-center justify-center gap-gutter-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          <span class="material-symbols-outlined text-headline-md">home</span>
+          <span class="font-label text-caption-xs">Inicio</span>
+        </a>
+        <a href="ResumenDeInversion.html" aria-current="page" class="flex flex-col items-center justify-center gap-gutter-xs text-light-secondary dark:text-dark-secondary">
+          <span class="material-symbols-outlined text-headline-md" style="font-variation-settings: &#39;FILL&#39; 1;">trending_up</span>
+          <span class="font-label text-caption-xs">Portafolio</span>
+        </a>
+        <div class="flex items-center justify-center">
+          <a href="../inicio/PanelPrincipal.html" aria-label="Acciones rápidas" class="w-12 h-12 -mt-5 rounded-full bg-brand-green text-on-brand-green shadow-lg flex items-center justify-center active:scale-95 transition-transform duration-tactile-press">
+            <span class="material-symbols-outlined text-headline-lg">add</span>
+          </a>
+        </div>
+        <a href="../movimientos/HistorialMovimientos.html" class="flex flex-col items-center justify-center gap-gutter-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          <span class="material-symbols-outlined text-headline-md">history</span>
+          <span class="font-label text-caption-xs">Movimientos</span>
+        </a>
+        <a href="../admin/PanelAdminGaston.html" class="flex flex-col items-center justify-center gap-gutter-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          <span class="material-symbols-outlined text-headline-md">person</span>
+          <span class="font-label text-caption-xs">Perfil</span>
+        </a>
+      </div>
+    </nav>
+  </div>
+
+  <script>
+    function switchTab(id, btn) {
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.remove('bg-brand-green', 'text-on-brand-green');
+        b.classList.add('text-light-on-surface-variant');
+        b.setAttribute('aria-selected', 'false');
+      });
+      btn.classList.add('bg-brand-green', 'text-on-brand-green');
+      btn.classList.remove('text-light-on-surface-variant');
+      btn.setAttribute('aria-selected', 'true');
+
+      ['general', 'rendimiento', 'movimientos'].forEach(t => {
+        document.getElementById('tab-' + t).hidden = (t !== id);
+      });
+    }
+
+    function selectPeriod(label, pct, btn) {
+      document.querySelectorAll('.period-btn').forEach(b => {
+        b.classList.remove('bg-brand-green', 'text-on-brand-green');
+        b.classList.add('text-light-on-surface-variant');
+      });
+      btn.classList.add('bg-brand-green', 'text-on-brand-green');
+      btn.classList.remove('text-light-on-surface-variant');
+      document.getElementById('chart-pct').textContent = pct;
+      if (navigator.vibrate) navigator.vibrate(8);
+    }
+
+    function showPoint(date, bal, gain) {
+      const box = document.getElementById('tooltip-box');
+      box.hidden = false;
+      document.getElementById('tt-date').textContent = date;
+      document.getElementById('tt-bal').textContent = bal;
+      document.getElementById('tt-gain').textContent = gain;
+      if (navigator.vibrate) navigator.vibrate(8);
+    }
+  </script>
+
+
+</body></html>
