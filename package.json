@@ -10,7 +10,12 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "backup:db": "node scripts/backup-db.mjs"
+    "backup:db": "node scripts/backup-db.mjs",
+    "restore:db": "node scripts/restore-db.mjs",
+    "migrate:supabase": "node scripts/migrate-sqlite-to-supabase.mjs",
+    "backup:supabase": "node scripts/backup-supabase.mjs",
+    "restore:supabase": "node scripts/restore-supabase.mjs",
+    "verify": "node scripts/verify-app.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
