@@ -1,7 +1,6 @@
-# SILVEN TRADING — Configuración de despliegue PWA en Netlify
-# Frontend React + Vite publicado en CDN con HTTPS automático.
-# El servidor Express + base de datos persistente se ejecuta en un backend externo
-# persistente (Render / Railway / Fly.io) — nunca en archivos JSON locales ni funciones efímeras.
+# SILVEN TRADING — Configuración de despliegue Cloud en Netlify + Supabase
+# Frontend PWA (React + Vite) + Netlify Functions (/api/*) + Supabase PostgreSQL/Auth/Realtime.
+# Sin dependencia de computadora local ni archivos JSON/SQLite en Netlify.
 
 [build]
   command = "npm run build"
@@ -9,6 +8,10 @@
 
 [build.environment]
   NODE_VERSION = "22"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
 
 # --- Encabezados de seguridad y control de caché PWA ---
 [[headers]]
@@ -19,6 +22,12 @@
     X-Frame-Options = "DENY"
     Referrer-Policy = "strict-origin-when-cross-origin"
     Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=()"
+
+[[headers]]
+  for = "/api/*"
+  [headers.values]
+    Cache-Control = "no-store, no-cache, must-revalidate, private"
+    Pragma = "no-cache"
 
 [[headers]]
   for = "/sw.js"
@@ -42,16 +51,12 @@
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
 
-# --- Conexión al backend persistente ---
-# Opción A (recomendada): definí VITE_API_BASE_URL en Netlify (Site configuration -> Environment variables)
-# con la URL HTTPS del backend (ej. https://silven-trading-api.onrender.com) y configurá CORS_ORIGIN en el backend.
-#
-# Opción B (proxy same-origin): descomentá el bloque siguiente reemplazando la URL del backend:
-# [[redirects]]
-#   from = "/api/*"
-#   to = "https://TU-BACKEND-PERSISTENTE.onrender.com/api/:splat"
-#   status = 200
-#   force = true
+# --- API Serverless en Netlify Functions (conectada a Supabase PostgreSQL) ---
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/api/:splat"
+  status = 200
+  force = true
 
 # --- SPA Fallback para rutas del cliente ---
 [[redirects]]

@@ -1,68 +1,111 @@
-# Guía de Publicación en Netlify y Configuración de Backend Persistente
+# Guía de Publicación en la Nube: Supabase + Netlify + PWA
 
-## 1. Diagnóstico Arquitectónico
-
-- **Frontend (React 19 + Vite 8 + PWA):** 100% estático una vez compilado (`npm run build` → `dist/`). **Totalmente compatible con Netlify**, con HTTPS automático, CDN global, Service Worker e instalación PWA en Android, iPhone y escritorio.
-- **Backend (`server.ts` Express + SQLite `node:sqlite` + sesiones persistentes):**
-  - **Por qué NO debe correr SQLite ni archivos JSON en Netlify Functions:** las funciones serverless de Netlify son efímeras y sin estado; cualquier archivo escrito en disco local se pierde entre invocaciones o despliegues.
-  - **Arquitectura recomendada para producción:**
-    1. **Netlify** aloja la PWA (`dist/`) con despliegue automático desde la rama `main` de GitHub.
-    2. **Backend externo persistente** (Render con disco persistente mediante `render.yaml`, o Railway / Fly.io / VPS) aloja `server.ts` con almacenamiento persistente (`/var/data/silven.db`) y backups periódicos. Para escalar a múltiples instancias en el futuro, se recomienda migrar la capa de `server/db.ts` a PostgreSQL gestionado (Neon / Supabase / Render Postgres).
+Esta guía explica paso a paso cómo activar la base de datos centralizada en la nube (**Supabase PostgreSQL + Auth + Realtime**) y publicar **SILVEN TRADING** en **Netlify** sin depender de ninguna computadora local.
 
 ---
 
-## 2. Paso 1 — Publicar el Backend Persistente (Render)
+## 1. Arquitectura Cloud (100% Serverless y Persistente)
 
-1. Ingresá a [render.com](https://render.com) → **New → Blueprint** y conectá el repositorio `https://github.com/veniergn/SILVEN-TRADING.git`.
-2. Render detectará automáticamente `render.yaml` (incluye el disco persistente `/var/data` y el healthcheck `/api/health`).
-3. Cargá las variables de entorno privadas en el panel de Render (nunca en GitHub):
-   - `NODE_ENV`: `production`
-   - `DB_PATH`: `/var/data/silven.db`
-   - `SESSION_SECRET`: generado automáticamente (mínimo 32 caracteres aleatorios)
-   - `CORS_ORIGIN`: URL final de tu sitio en Netlify (ej. `https://silven-trading.netlify.app`)
-   - `ADMIN_CONTROL_PIN`: tu PIN numérico de 4 dígitos para el panel **Administración**
-   - `INITIAL_ADMIN_EMAIL`: correo de la cuenta administradora (solo para base de datos nueva)
-   - `INITIAL_ADMIN_PASSWORD`: contraseña segura (mínimo 8 caracteres, solo para base de datos nueva)
-   - `INITIAL_ADMIN_NAME`: `Administrador`
-4. Verificá que el backend responda `{"ok":true,"service":"silven-trading-api",...}` en `https://<tu-backend>.onrender.com/api/health`.
+- **Frontend PWA (React 19 + Vite 8):** compilado en `dist/` y distribuido globalmente por **Netlify CDN** con HTTPS automático.
+- **API Serverless (`/api/*`):** ejecutada en **Netlify Functions** (`netlify/functions/api.ts`), validando JWT de Supabase Auth, rol de administrador, PIN de 4 dígitos, claves de idempotencia y auditoría.
+- **Base de Datos y Tiempo Real:** **Supabase PostgreSQL** con tipos decimales financieros (`NUMERIC`), fechas UTC (`TIMESTAMPTZ`), **Row Level Security (RLS)** en todas las tablas, funciones RPC atómicas con bloqueo de filas (`FOR UPDATE`) y **Supabase Realtime** para sincronización bidireccional instantánea entre dispositivos.
 
 ---
 
-## 3. Paso 2 — Publicar la PWA en Netlify
+## 2. Paso 1 — Crear y Configurar Supabase
 
-1. Ingresá a [app.netlify.com](https://app.netlify.com) → **Add new site → Import an existing project → GitHub**.
-2. Seleccioná el repositorio `veniergn/SILVEN-TRADING` y la rama `main`.
-3. Netlify leerá automáticamente `netlify.toml`:
-   - **Build command:** `npm run build`
-   - **Publish directory:** `dist`
-4. En **Site configuration → Environment variables**, agregá:
-   - `VITE_API_BASE_URL` = `https://<tu-backend>.onrender.com`
-   *(Alternativamente, si preferís proxy same-origin en `/api/*`, dejá `VITE_API_BASE_URL` vacío y descomentá el bloque `[[redirects]]` de `/api/*` en `netlify.toml` con tu URL de backend).*
-5. Hacé clic en **Deploy site**. Netlify activará HTTPS (Let's Encrypt) y desplegará automáticamente cada vez que publiques cambios en `main`.
-6. Copiá la URL final HTTPS de Netlify y asegurate de colocarla exactamente en `CORS_ORIGIN` en el backend (sin barra final).
+1. Ingresá a [supabase.com](https://supabase.com) → **Start your project** → **New project**.
+2. Completá:
+   - **Name:** `silven-trading`
+   - **Database Password:** generá una contraseña fuerte y guardala en tu gestor de contraseñas.
+   - **Region:** elegí la más cercana a Argentina (ej. **South America (São Paulo) — `sa-east-1`**).
+3. Hacé clic en **Create new project** y esperá 1–2 minutos a que termine de inicializarse.
+4. **Deshabilitar el registro público (obligatorio por seguridad):**
+   - Menú izquierdo → **Authentication → Sign In / Providers** (o **Settings → User Signups**).
+   - Desactivá **Allow new users to sign up** → **Save**.
+   - De este modo, solo el administrador desde **Administración → Agregar inversor** puede crear cuentas.
+5. **Ejecutar las migraciones SQL:**
+   - Menú izquierdo → **SQL Editor → New query**.
+   - Copiá y ejecutá el contenido completo de `supabase/migrations/001_initial_schema.sql` → botón **Run**.
+   - Abrí una segunda consulta (**New query**), copiá y ejecutá `supabase/migrations/002_atomic_financial_rpcs.sql` → botón **Run**.
+6. **Obtener las credenciales:**
+   - Menú izquierdo → **Project Settings → API**:
+     - Copiá **Project URL** (`https://xxxx.supabase.co`).
+     - Copiá **anon / public** key.
+     - Copiá **service_role** key (**secreta — nunca la pongas en GitHub ni con prefijo `VITE_`**).
 
 ---
 
-## 4. Paso 3 — Copias de Seguridad de la Base de Datos
+## 3. Paso 2 — Migrar los Datos Existentes a la Nube (Sin Duplicados ni Pérdidas)
 
-Para generar un respaldo consistente y verificado (`VACUUM INTO` + `PRAGMA integrity_check`) en cualquier momento:
+En tu computadora, creá un archivo `.env` local (está excluido en `.gitignore`) con tus claves reales de Supabase:
 
-```bash
-npm run backup:db
+```env
+SUPABASE_URL="https://TU-PROYECTO.supabase.co"
+SUPABASE_SERVICE_ROLE_KEY="TU_SERVICE_ROLE_KEY"
+MIGRATION_TEMP_PASSWORD="UNA_CLAVE_TEMPORAL_SEGURA_MIN_8"
 ```
 
-El respaldo se guarda en `backups/` (excluido en `.gitignore`). En producción, programá un cron diario que ejecute `npm run backup:db` hacia almacenamiento cifrado externo (S3 / Google Cloud Storage / Backblaze B2).
+Luego ejecutá en la carpeta `SILVEN-TRADING`:
+
+```bash
+npm run migrate:supabase -- --create-auth-users
+```
+
+Este script:
+1. Genera automáticamente una copia de seguridad verificada de `data/silven.db` en `backups/`.
+2. Crea/vincula las cuentas en **Supabase Auth** por correo electrónico.
+3. Migra de forma idempotente (`UPSERT`) configuraciones, PIN hasheado, inversores, aportes, retiros, resultados, asignaciones, cierres, movimientos, valuaciones, libro SILVEN, operaciones, notificaciones y registro de auditoría.
+
+*(Tras migrar, cada usuario puede definir su clave personal desde "Recuperar contraseña" en la pantalla de inicio).*
 
 ---
 
-## 5. Paso 4 — Alta y Envío de Enlace a Cada Inversor
+## 4. Paso 3 — Configurar Variables de Entorno en Netlify
 
-1. Iniciá sesión con la cuenta administradora, abrí **Configuración → Administración** e ingresá tu PIN de 4 dígitos.
-2. Usá **Agregar inversor** para crear una cuenta individual con su correo, capital inicial, categoría (`Inversor externo` con 60% por defecto o acuerdo individual) y una contraseña privada inicial (mínimo 8 caracteres).
-3. Compartí con cada inversor por canal privado:
-   - El enlace HTTPS de Netlify (ej. `https://silven-trading.netlify.app`).
-   - Su correo registrado y contraseña privada.
-4. **Instalación en el celular del inversor:**
-   - **Android (Chrome / Edge):** al abrir el enlace, tocar el botón flotante azul **Instalar app** (esquina inferior derecha) y confirmar el diálogo nativo del navegador.
-   - **iPhone (Safari):** abrir el enlace en Safari, tocar el botón flotante **Instalar app** para ver la guía visual, luego tocar **Compartir → Agregar a pantalla de inicio → Agregar**.
-   - Una vez instalada, la app abre en pantalla completa (`standalone`) con el ícono oficial de SILVEN TRADING y oculta automáticamente el botón de instalación.
+1. Ingresá a [app.netlify.com](https://app.netlify.com) y abrí tu sitio vinculado a `veniergn/SILVEN-TRADING`.
+2. Andá a **Site configuration → Environment variables → Add a variable** y cargá estas **6 variables**:
+
+| Variable | Valor | Alcance |
+|---|---|---|
+| `SUPABASE_URL` | `https://TU-PROYECTO.supabase.co` | Functions / Build |
+| `VITE_SUPABASE_URL` | `https://TU-PROYECTO.supabase.co` | Build (Frontend) |
+| `SUPABASE_ANON_KEY` | Clave `anon` de Supabase | Functions |
+| `VITE_SUPABASE_ANON_KEY` | Clave `anon` de Supabase | Build (Frontend) |
+| `SUPABASE_SERVICE_ROLE_KEY` | Clave `service_role` de Supabase | **Solo Functions (Marcar como Secret)** |
+| `ADMIN_CONTROL_PIN` | Tu PIN numérico de 4 dígitos | **Solo Functions (Marcar como Secret)** |
+
+3. En **Supabase → Authentication → URL Configuration**:
+   - **Site URL:** colocá tu URL HTTPS de Netlify (ej. `https://silven-trading.netlify.app`).
+   - **Redirect URLs:** agregá `https://silven-trading.netlify.app/**` para que funcionen los enlaces de recuperación de contraseña.
+4. En **Netlify → Deploys → Trigger deploy → Clear cache and deploy site**.
+5. Verificá `https://tu-sitio.netlify.app/api/health` → debe responder `{"ok":true,"mode":"supabase",...}`.
+
+---
+
+## 5. Copias de Seguridad y Restauración
+
+- **Backup en la nube (JSON con verificación SHA-256):**
+  ```bash
+  npm run backup:supabase
+  ```
+- **Restauración verificada en la nube:**
+  ```bash
+  npm run restore:supabase -- backups/supabase-backup-AAAA-MM-DD_HH-MM-SS.json
+  ```
+- **Backup / Restauración local SQLite:**
+  ```bash
+  npm run backup:db
+  npm run restore:db -- backups/silven-backup-AAAA-MM-DD_HH-MM-SS.db
+  ```
+- Adicionalmente, activá los **Daily Backups / Point-in-Time Recovery** desde el panel de Supabase (**Project Settings → Database → Backups**).
+
+---
+
+## 6. Distribución e Instalación PWA para Cada Socio
+
+1. Creá cada cuenta desde **Configuración → Administración → Agregar inversor** (el servidor la da de alta en Supabase Auth + PostgreSQL automáticamente).
+2. Compartí el enlace HTTPS de Netlify y sus credenciales iniciales por canal privado.
+3. **Android (Chrome/Edge):** abrir el enlace → tocar el botón flotante azul **Instalar app** → confirmar instalación nativa.
+4. **iPhone (Safari):** abrir el enlace en Safari → tocar **Instalar app** → seguir **Compartir → Agregar a pantalla de inicio → Agregar**.
+5. Para actualizar datos manualmente desde el celular, deslizar el dedo hacia abajo desde la parte superior (**Pull-to-Refresh**); en computadoras, usar el botón circular de actualización junto al indicador verde **Sincronizado**.

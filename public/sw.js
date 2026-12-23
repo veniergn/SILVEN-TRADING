@@ -6,7 +6,7 @@
  *  - Supports controlled version updates via SKIP_WAITING message.
  */
 
-const CACHE_VERSION = 'silven-shell-v1.0.0';
+const CACHE_VERSION = 'silven-shell-v2.0.0';
 const SHELL_ASSETS = [
   '/manifest.webmanifest',
   '/icons/favicon.svg',
@@ -49,6 +49,7 @@ function isForbiddenToCache(request, url) {
   if (request.method !== 'GET') return true;
   if (url.origin !== self.location.origin) return true;
   if (url.pathname.startsWith('/api/')) return true;
+  if (url.pathname.startsWith('/.netlify/functions/')) return true;
   if (request.headers.has('Authorization')) return true;
   return false;
 }
