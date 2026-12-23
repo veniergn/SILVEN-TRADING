@@ -3,23 +3,33 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { hashSecret } from './security.ts';
 
-const DATA_DIR = path.resolve(process.cwd(), 'data');
-const DB_PATH = path.join(DATA_DIR, 'silven.db');
+const DEFAULT_DATA_DIR = path.resolve(process.cwd(), 'data');
 
-export const BASE_EXCHANGE_RATE = 2500000 / 1400; // 1785.7142857142858 ARS/USDT
+export const BASE_EXCHANGE_RATE =
+  Number(process.env.INITIAL_EXCHANGE_RATE) > 0
+    ? Number(process.env.INITIAL_EXCHANGE_RATE)
+    : 2500000 / 1400; // 1785.7142857142858 ARS/USDT
 
 let dbInstance: DatabaseSync | null = null;
 
+export function getDbPath(): string {
+  return process.env.DB_PATH
+    ? path.resolve(process.env.DB_PATH)
+    : path.join(DEFAULT_DATA_DIR, 'silven.db');
+}
+
 export function getDb(): DatabaseSync {
   if (dbInstance) return dbInstance;
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
+  const dbPath = getDbPath();
+  const dbDir = path.dirname(dbPath);
+  if (!fs.existsSync(dbDir)) {
+    fs.mkdirSync(dbDir, { recursive: true });
   }
-  const db = new DatabaseSync(DB_PATH);
+  const db = new DatabaseSync(dbPath);
   db.exec('PRAGMA journal_mode = WAL;');
   db.exec('PRAGMA foreign_keys = ON;');
   initSchema(db);
-  seedInitialDataIfEmpty(db);
+  bootstrapEmptyDatabase(db);
   dbInstance = db;
   return db;
 }
@@ -79,6 +89,25 @@ function initSchema(db: DatabaseSync): void {
       high_water_mark_ars REAL NOT NULL,
       units REAL NOT NULL,
       push_enabled INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS sessions (
+      token TEXT PRIMARY KEY,
+      investor_id TEXT NOT NULL,
+      role TEXT NOT NULL CHECK (role IN ('admin', 'investor')),
+      created_at INTEGER NOT NULL,
+      expires_at INTEGER NOT NULL,
+      admin_unlocked_at INTEGER,
+      admin_last_activity_at INTEGER,
+      FOREIGN KEY (investor_id) REFERENCES investors(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS idempotency_keys (
+      key TEXT PRIMARY KEY,
+      actor_id TEXT NOT NULL,
+      endpoint TEXT NOT NULL,
+      response_json TEXT NOT NULL,
       created_at TEXT NOT NULL
     );
 
@@ -210,20 +239,29 @@ function initSchema(db: DatabaseSync): void {
   `);
 }
 
-function seedInitialDataIfEmpty(db: DatabaseSync): void {
+/**
+ * Initializes settings and optional initial admin account strictly from environment variables
+ * when starting against an empty database. Never embeds fixed passwords, PINs, or private
+ * investor data in source code, and preserves existing database records untouched.
+ */
+function bootstrapEmptyDatabase(db: DatabaseSync): void {
   const existingPin = getSetting(db, 'admin_pin_hash');
   if (!existingPin) {
-    const initialPin = (process.env.ADMIN_CONTROL_PIN || '2600').trim();
-    setSetting(db, 'admin_pin_hash', hashSecret(initialPin));
-    setSetting(db, 'pin_failed_attempts', '0');
-    setSetting(db, 'pin_lockout_until', '0');
+    const envPin = (process.env.ADMIN_CONTROL_PIN || '').trim();
+    if (/^\d{4}$/.test(envPin)) {
+      setSetting(db, 'admin_pin_hash', hashSecret(envPin));
+      setSetting(db, 'pin_failed_attempts', '0');
+      setSetting(db, 'pin_lockout_until', '0');
+    } else {
+      console.warn(
+        '[SILVEN SECURITY] ADMIN_CONTROL_PIN no está configurado (4 dígitos). El panel de Administración permanecerá bloqueado hasta configurarlo.'
+      );
+    }
   }
 
-  const countRow = db.prepare('SELECT COUNT(*) as c FROM investors').get() as { c: number };
-  if (countRow.c > 0) return;
-
-  runInTransaction(db, () => {
-    const nowIso = '2026-12-23T12:00:00.000Z';
+  const existingRate = getSetting(db, 'exchange_rate');
+  if (!existingRate) {
+    const nowIso = new Date().toISOString();
     setSetting(db, 'exchange_rate', String(BASE_EXCHANGE_RATE));
     setSetting(db, 'base_exchange_rate', String(BASE_EXCHANGE_RATE));
     setSetting(db, 'hyperliquid_currency', 'USDT');
@@ -232,296 +270,52 @@ function seedInitialDataIfEmpty(db: DatabaseSync): void {
     setSetting(db, 'silven_liquidated_commissions_ars', '0');
     setSetting(db, 'silven_withdrawn_commissions_ars', '0');
     setSetting(db, 'silven_reinvested_commissions_ars', '0');
+  }
 
-    const defaultPasswordHash = hashSecret('Silven2026*');
+  const countRow = db.prepare('SELECT COUNT(*) as c FROM investors').get() as { c: number };
+  if (countRow.c > 0) return;
 
-    const insertInv = db.prepare(`
+  const adminEmail = (process.env.INITIAL_ADMIN_EMAIL || '').trim().toLowerCase();
+  const adminPassword = (process.env.INITIAL_ADMIN_PASSWORD || '').trim();
+  const adminName = (process.env.INITIAL_ADMIN_NAME || 'Administrador').trim();
+  const adminCapital = Number(process.env.INITIAL_ADMIN_CAPITAL_ARS) || 0;
+
+  if (!adminEmail || adminPassword.length < 8) {
+    console.warn(
+      '[SILVEN SECURITY] Base de datos sin usuarios. Configurá INITIAL_ADMIN_EMAIL e INITIAL_ADMIN_PASSWORD (>= 8 caracteres) en las variables de entorno para inicializar el administrador.'
+    );
+    return;
+  }
+
+  runInTransaction(db, () => {
+    const nowIso = new Date().toISOString();
+    const firstName = adminName.split(' ')[0] || 'Administrador';
+    const passwordHash = hashSecret(adminPassword);
+
+    db.prepare(`
       INSERT INTO investors (
         id, name, first_name, email, password_hash, role, category, commission_rate,
         initial_capital_ars, total_contributions_ars, total_withdrawals_ars,
         finalized_balance_ars, finalized_gross_gain_ars, finalized_fees_paid_ars, finalized_net_gain_ars,
         high_water_mark_ars, units, push_enabled, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `);
-
-    // Silvina: $1.000.000 ARS (40%), Socio fundador, 0% fee
-    insertInv.run(
-      'silvina',
-      'Silvina Gómez',
-      'Silvina',
-      'silvina@silventrading.com',
-      defaultPasswordHash,
-      'investor',
-      'founder',
-      0,
-      1000000,
-      1000000,
-      0,
-      1000000,
-      0,
-      0,
-      0,
-      1000000,
-      1000000,
-      1,
-      '2026-12-01T10:00:00.000Z'
-    );
-
-    // Gastón: $1.500.000 ARS (60%), Socio fundador, 0% fee, autorizado como administrador
-    insertInv.run(
-      'gaston',
-      'Gastón',
-      'Gastón',
-      'admin@silventrading.com',
-      defaultPasswordHash,
-      'admin',
-      'founder',
-      0,
-      1500000,
-      1500000,
-      0,
-      1500000,
-      0,
-      0,
-      0,
-      1500000,
-      1500000,
-      1,
-      '2026-12-01T10:00:00.000Z'
-    );
-
-    // Initial provisional weekly result (+120 USDT = +$214.285,71 ARS -> Silvina +$85.714,29 / Gastón +$128.571,43)
-    const initialGainARS = 120 * BASE_EXCHANGE_RATE;
-    db.prepare(`
-      INSERT INTO period_results (
-        id, month_key, start_date, end_date, mode, currency,
-        previous_balance_crypto, current_balance_crypto, contributions_ars, withdrawals_ars,
-        exchange_rate, net_result_crypto, net_result_ars, status, notes, proof_image, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ) VALUES (?, ?, ?, ?, ?, 'admin', 'founder', 0, ?, ?, 0, ?, 0, 0, 0, ?, ?, 1, ?)
     `).run(
-      'per-init-1',
-      '2026-12',
-      '2026-12-01',
-      '2026-12-22',
-      'balance_diff',
-      'USDT',
-      1400,
-      1520,
-      0,
-      0,
-      BASE_EXCHANGE_RATE,
-      120,
-      Math.round(initialGainARS * 100) / 100,
-      'provisional',
-      'Resultado acumulado semanal cuenta común Hyperliquid',
-      null,
-      '2026-12-22T18:00:00.000Z'
+      'admin-primary',
+      adminName,
+      firstName,
+      adminEmail,
+      passwordHash,
+      adminCapital,
+      adminCapital,
+      adminCapital,
+      adminCapital,
+      adminCapital,
+      nowIso
     );
 
-    const insertAlloc = db.prepare(`
-      INSERT INTO period_allocations (id, period_id, investor_id, share_pct, gross_gain_ars, estimated_fee_ars, net_gain_ars)
-      VALUES (?, ?, ?, ?, ?, ?, ?)
-    `);
-    insertAlloc.run('alloc-init-s', 'per-init-1', 'silvina', 40, 85714.29, 0, 85714.29);
-    insertAlloc.run('alloc-init-g', 'per-init-1', 'gaston', 60, 128571.43, 0, 128571.43);
-
-    // Initial valuation snapshot
     db.prepare(`
-      INSERT INTO valuation_snapshots (
-        id, snapshot_date, event_type, description, investors_equity_ars, hyperliquid_balance_ars,
-        nav_per_unit, shares_json, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(
-      'snap-init-1',
-      '2026-12-01',
-      'inicio',
-      'Constitución del capital común inicial en Hyperliquid (1.400 USDT)',
-      2500000,
-      2500000,
-      1,
-      JSON.stringify([
-        { investorId: 'silvina', name: 'Silvina Gómez', sharePct: 40, balanceARS: 1000000 },
-        { investorId: 'gaston', name: 'Gastón', sharePct: 60, balanceARS: 1500000 },
-      ]),
-      '2026-12-01T10:00:00.000Z'
-    );
-
-    // Preserve initial movements for Silvina and Gastón
-    const insertMov = db.prepare(`
-      INSERT INTO movements (
-        id, investor_id, kind, icon, title, subtitle, amount_ars, resulting_balance_ars,
-        movement_date, status, valuation_before_ars, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `);
-
-    insertMov.run(
-      'mov-s-1',
-      'silvina',
-      'ganancia',
-      'trending_up',
-      'Resultado semanal provisional',
-      '22 Dic 2026 · +48 USDT (cuota 40% · Provisional)',
-      85714.29,
-      1085714.29,
-      '2026-12-22',
-      'provisional',
-      2500000,
-      '2026-12-22T18:00:00.000Z'
-    );
-    insertMov.run(
-      'mov-s-2',
-      'silvina',
-      'aporte',
-      'account_balance_wallet',
-      'Aporte inicial de capital',
-      '01 Dic 2026 · Participación 40% (Socio fundador)',
-      1000000,
-      1000000,
-      '2026-12-01',
-      'final',
-      0,
-      '2026-12-01T10:00:00.000Z'
-    );
-    insertMov.run(
-      'mov-g-1',
-      'gaston',
-      'ganancia',
-      'trending_up',
-      'Resultado semanal provisional',
-      '22 Dic 2026 · +72 USDT (cuota 60% · Provisional)',
-      128571.43,
-      1628571.43,
-      '2026-12-22',
-      'provisional',
-      2500000,
-      '2026-12-22T18:00:00.000Z'
-    );
-    insertMov.run(
-      'mov-g-2',
-      'gaston',
-      'aporte',
-      'account_balance_wallet',
-      'Aporte inicial de capital',
-      '01 Dic 2026 · Participación 60% (Socio fundador)',
-      1500000,
-      1500000,
-      '2026-12-01',
-      'final',
-      0,
-      '2026-12-01T10:00:00.000Z'
-    );
-
-    // Preserve existing 8 operations
-    const insertOp = db.prepare(`
-      INSERT INTO operations (id, asset, icon, date_label, time_label, type_label, status, capital_ars, result_ars, result_pct, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `);
-    const ops: [string, string, string, string, string, string, string, number, number, number, string][] = [
-      ['op-1', 'Bitcoin — BTC', 'currency_bitcoin', '22 Dic 2026', '14:35', 'Compra Spot', 'Cerrada', 450000, 28800, 6.4, '2026-12-22T14:35:00Z'],
-      ['op-2', 'S&P 500', 'monitoring', '20 Dic 2026', '11:20', 'Compra Índice', 'Cerrada', 380000, 16340, 4.3, '2026-12-20T11:20:00Z'],
-      ['op-3', 'Nasdaq 100', 'candlestick_chart', '18 Dic 2026', '16:05', 'Compra Futuros', 'Cerrada', 320000, 18560, 5.8, '2026-12-18T16:05:00Z'],
-      ['op-4', 'Petróleo — WTI', 'oil_barrel', '16 Dic 2026', '10:15', 'Venta Corta', 'Cerrada', 210000, -3885, -1.85, '2026-12-16T10:15:00Z'],
-      ['op-5', 'Oro', 'diamond', '14 Dic 2026', '13:40', 'Compra XAU', 'Cerrada', 290000, 11020, 3.8, '2026-12-14T13:40:00Z'],
-      ['op-6', 'Acciones estadounidenses', 'apartment', '11 Dic 2026', '15:10', 'Compra NVDA', 'Cerrada', 260000, 10920, 4.2, '2026-12-11T15:10:00Z'],
-      ['op-7', 'HYPE', 'bolt', '23 Dic 2026', '09:05', 'Compra Spot', 'Abierta', 180000, 2520, 1.4, '2026-12-23T09:05:00Z'],
-      ['op-8', 'Otros activos', 'token', '09 Dic 2026', '17:45', 'Compra ETH/USDT', 'Cerrada', 150000, 1439.29, 0.96, '2026-12-09T17:45:00Z'],
-    ];
-    for (const op of ops) {
-      insertOp.run(...op);
-    }
-
-    // Notifications (scoped strictly per investor!)
-    const insertNotif = db.prepare(`
-      INSERT INTO notifications (id, investor_id, icon, title, message, time_label, unread, tone, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `);
-    insertNotif.run(
-      'notif-s-1',
-      'silvina',
-      'account_balance_wallet',
-      'Se actualizó el saldo de tu inversión',
-      'Tu saldo provisional actual es de $1.085.714,29 ARS (+8,57%).',
-      'Hace 15 minutos',
-      1,
-      'positive',
-      '2026-12-22T18:05:00Z'
-    );
-    insertNotif.run(
-      'notif-s-2',
-      'silvina',
-      'description',
-      'Cuenta común Hyperliquid actualizada',
-      'Se registró el resultado semanal provisional de Diciembre 2026.',
-      '22 Dic 2026',
-      1,
-      'positive',
-      '2026-12-22T18:00:00Z'
-    );
-    insertNotif.run(
-      'notif-s-3',
-      'silvina',
-      'add_card',
-      'Se registró tu aporte inicial',
-      'Aporte inicial acreditado por $1.000.000,00 ARS (participación 40%).',
-      '01 Dic 2026',
-      0,
-      'neutral',
-      '2026-12-01T10:05:00Z'
-    );
-    insertNotif.run(
-      'notif-g-1',
-      'gaston',
-      'account_balance_wallet',
-      'Se actualizó el saldo de tu inversión',
-      'Tu saldo provisional actual es de $1.628.571,43 ARS (+8,57%).',
-      'Hace 15 minutos',
-      1,
-      'positive',
-      '2026-12-22T18:05:00Z'
-    );
-    insertNotif.run(
-      'notif-g-2',
-      'gaston',
-      'add_card',
-      'Se registró tu aporte inicial',
-      'Aporte inicial acreditado por $1.500.000,00 ARS (participación 60%).',
-      '01 Dic 2026',
-      0,
-      'neutral',
-      '2026-12-01T10:05:00Z'
-    );
-
-    // Audit Log (NO administrator personal name!)
-    const insertAudit = db.prepare(`
       INSERT INTO audit_log (id, action, title, details, date_label, author, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?)
-    `);
-    insertAudit.run(
-      'aud-1',
-      'RESULTADO',
-      'Resultado semanal +120 USDT distribuido (Provisional)',
-      'Saldo Hyperliquid: 1.400 -> 1.520 USDT. Participaciones 40% / 60%.',
-      '22 Dic 2026',
-      'Administrador',
-      '2026-12-22T18:00:00Z'
-    );
-    insertAudit.run(
-      'aud-2',
-      'TIPO_CAMBIO',
-      'TC inicial registrado en $1.785,71 ARS/USDT',
-      'Capital común inicial: $2.500.000 ARS = 1.400 USDT.',
-      '01 Dic 2026',
-      'Administrador',
-      '2026-12-01T10:01:00Z'
-    );
-    insertAudit.run(
-      'aud-3',
-      'FONDO',
-      'Apertura cuenta común Hyperliquid ($2.500.000 ARS)',
-      'Dos socios fundadores registrados con 0% comisión de gestión.',
-      '01 Dic 2026',
-      'Administrador',
-      '2026-12-01T10:00:00Z'
-    );
+      VALUES (?, 'FONDO', 'Inicialización segura de plataforma', 'Cuenta administradora inicializada desde variables de entorno.', ?, 'Sistema', ?)
+    `).run(`aud-init-${Date.now()}`, nowIso.slice(0, 10), nowIso);
   });
 }

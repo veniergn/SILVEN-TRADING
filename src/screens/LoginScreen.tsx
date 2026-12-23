@@ -1,24 +1,48 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ApiError } from '../api/client';
 import { SilvenLogo } from '../components/SilvenLogo';
 import { useFund } from '../context/FundContext';
+import { getSupabaseClient, isSupabaseConfigured } from '../lib/supabase';
 
 export const LoginScreen: React.FC = () => {
   const { isDark, toggleDark, login, loading, showToast } = useFund();
-  const [email, setEmail] = useState('silvina@silventrading.com');
-  const [password, setPassword] = useState('Silven2026*');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  // Supabase Auth password recovery flow
   const [recoveryOpen, setRecoveryOpen] = useState(false);
-  const [recoveryEmail, setRecoveryEmail] = useState('silvina@silventrading.com');
-  const [biometricLoading, setBiometricLoading] = useState(false);
+  const [recoveryEmail, setRecoveryEmail] = useState('');
+  const [recoverySubmitting, setRecoverySubmitting] = useState(false);
+  const [recoveryFeedback, setRecoveryFeedback] = useState<string | null>(null);
+
+  // Reset password completion when returning from Supabase recovery link
+  const [resetMode, setResetMode] = useState(false);
+  const [newRecoveryPass, setNewRecoveryPass] = useState('');
+  const [confirmRecoveryPass, setConfirmRecoveryPass] = useState('');
+  const [resetAccessToken, setResetAccessToken] = useState<string | null>(null);
+  const [resetRefreshToken, setResetRefreshToken] = useState<string | null>(null);
+
+  const cloudAuthEnabled = isSupabaseConfigured();
+
+  useEffect(() => {
+    if (!cloudAuthEnabled) return;
+    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    if (hashParams.get('type') === 'recovery' && hashParams.get('access_token')) {
+      setResetAccessToken(hashParams.get('access_token'));
+      setResetRefreshToken(hashParams.get('refresh_token'));
+      setResetMode(true);
+      window.history.replaceState(null, '', window.location.pathname);
+    }
+  }, [cloudAuthEnabled]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim() || !password) return;
     setErrorMsg(null);
     try {
-      await login(email, password);
+      await login(email.trim(), password);
     } catch (err) {
       setErrorMsg(
         err instanceof ApiError ? err.message : 'No se pudo iniciar sesión. Intentá nuevamente.'
@@ -26,26 +50,64 @@ export const LoginScreen: React.FC = () => {
     }
   };
 
-  const handleBiometric = () => {
-    setBiometricLoading(true);
-    setErrorMsg(null);
-    window.setTimeout(async () => {
-      try {
-        await login(email || 'silvina@silventrading.com', password || 'Silven2026*');
-      } catch (err) {
-        setErrorMsg(
-          err instanceof ApiError ? err.message : 'Error de verificación biométrica.'
+  const handleRequestRecovery = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const supabase = getSupabaseClient();
+    if (!supabase || !recoveryEmail.trim()) return;
+    setRecoverySubmitting(true);
+    setRecoveryFeedback(null);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(recoveryEmail.trim().toLowerCase(), {
+        redirectTo: window.location.origin,
+      });
+      if (error) {
+        setRecoveryFeedback(error.message);
+      } else {
+        setRecoveryFeedback(
+          'Si el correo corresponde a una cuenta habilitada, recibirás un enlace seguro de restablecimiento en tu casilla.'
         );
-      } finally {
-        setBiometricLoading(false);
       }
-    }, 500);
+    } catch {
+      setRecoveryFeedback('No se pudo conectar con el servicio de autenticación. Verificá tu conexión.');
+    } finally {
+      setRecoverySubmitting(false);
+    }
   };
 
-  const handleSendRecovery = (e: React.FormEvent) => {
+  const handleCompleteReset = async (e: React.FormEvent) => {
     e.preventDefault();
-    setRecoveryOpen(false);
-    showToast(`Enlace de recuperación enviado a ${recoveryEmail}`);
+    const supabase = getSupabaseClient();
+    if (!supabase || !resetAccessToken || !resetRefreshToken) return;
+    if (newRecoveryPass.length < 8) {
+      setRecoveryFeedback('La nueva contraseña debe tener al menos 8 caracteres.');
+      return;
+    }
+    if (newRecoveryPass !== confirmRecoveryPass) {
+      setRecoveryFeedback('Las contraseñas no coinciden.');
+      return;
+    }
+    setRecoverySubmitting(true);
+    setRecoveryFeedback(null);
+    try {
+      const { error: sessErr } = await supabase.auth.setSession({
+        access_token: resetAccessToken,
+        refresh_token: resetRefreshToken,
+      });
+      if (sessErr) throw sessErr;
+      const { error: updErr } = await supabase.auth.updateUser({ password: newRecoveryPass });
+      if (updErr) throw updErr;
+      await supabase.auth.signOut();
+      setResetMode(false);
+      setNewRecoveryPass('');
+      setConfirmRecoveryPass('');
+      showToast('Contraseña actualizada. Iniciá sesión con tu nueva clave.');
+    } catch (err) {
+      setRecoveryFeedback(
+        err instanceof Error ? err.message : 'El enlace de recuperación expiró o no es válido.'
+      );
+    } finally {
+      setRecoverySubmitting(false);
+    }
   };
 
   return (
@@ -93,7 +155,8 @@ export const LoginScreen: React.FC = () => {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="correo@silventrading.com"
+                  autoComplete="email"
+                  placeholder="tu-correo@dominio.com"
                   inputMode="email"
                   className="w-full pl-10 pr-4 py-3 rounded-xl bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline text-light-on-surface dark:text-dark-on-surface text-sm focus:border-brand-green focus:ring-1 focus:ring-brand-green outline-none transition-colors"
                 />
@@ -139,45 +202,12 @@ export const LoginScreen: React.FC = () => {
               </p>
             )}
 
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-xs">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEmail('silvina@silventrading.com');
-                    setPassword('Silven2026*');
-                    setErrorMsg(null);
-                  }}
-                  className={`font-medium transition-colors ${
-                    email === 'silvina@silventrading.com'
-                      ? 'text-light-secondary dark:text-dark-secondary underline'
-                      : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface'
-                  }`}
-                >
-                  Inversor
-                </button>
-                <span className="text-light-outline dark:text-dark-outline">·</span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEmail('admin@silventrading.com');
-                    setPassword('Silven2026*');
-                    setErrorMsg(null);
-                  }}
-                  className={`font-medium transition-colors ${
-                    email === 'admin@silventrading.com'
-                      ? 'text-light-secondary dark:text-dark-secondary underline'
-                      : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface'
-                  }`}
-                >
-                  Cuenta administradora
-                </button>
-              </div>
-
+            <div className="flex items-center justify-end">
               <button
                 type="button"
                 onClick={() => {
                   setRecoveryEmail(email);
+                  setRecoveryFeedback(null);
                   setRecoveryOpen(true);
                 }}
                 className="text-xs font-medium text-light-secondary dark:text-dark-secondary hover:underline"
@@ -188,45 +218,18 @@ export const LoginScreen: React.FC = () => {
 
             <button
               type="submit"
-              disabled={loading || biometricLoading}
+              disabled={loading}
               className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-sm font-semibold shadow-md active:scale-95 transition-transform duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-green disabled:opacity-60"
             >
               {loading ? 'Ingresando...' : 'Iniciar sesión'}
-            </button>
-
-            <div className="relative flex items-center justify-center my-1">
-              <div className="w-full border-t border-light-outline dark:border-dark-outline" />
-              <span className="px-3 bg-light-surface dark:bg-dark-surface text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                o
-              </span>
-              <div className="w-full border-t border-light-outline dark:border-dark-outline" />
-            </div>
-
-            <button
-              type="button"
-              onClick={handleBiometric}
-              disabled={biometricLoading || loading}
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-3.5 rounded-full bg-light-surface dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline text-light-on-surface dark:text-dark-on-surface text-sm font-semibold active:scale-95 transition-transform duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-green disabled:opacity-70"
-            >
-              <span
-                className={`material-symbols-outlined text-[22px] text-light-secondary dark:text-dark-secondary ${
-                  biometricLoading ? 'animate-pulse' : ''
-                }`}
-                aria-hidden="true"
-              >
-                fingerprint
-              </span>
-              <span>
-                {biometricLoading ? 'Verificando identidad...' : 'Ingresar con huella o Face ID'}
-              </span>
             </button>
           </form>
         </main>
 
         {/* Footer Security Note */}
-        <footer className="text-center pt-4">
+        <footer className="text-center pt-4 pb-12 sm:pb-4">
           <p className="text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            Acceso protegido · SILVEN TRADING Argentina
+            Acceso privado cifrado · SILVEN TRADING Argentina
           </p>
         </footer>
       </div>
@@ -237,13 +240,18 @@ export const LoginScreen: React.FC = () => {
           className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 p-4"
           onClick={() => setRecoveryOpen(false)}
         >
-          <form
-            onSubmit={handleSendRecovery}
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="recovery-title"
             className="w-full max-w-md bg-light-surface dark:bg-dark-surface rounded-[20px] p-6 shadow-xl border border-light-outline dark:border-dark-outline flex flex-col gap-3"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold text-light-on-surface dark:text-dark-on-surface">
+              <h2
+                id="recovery-title"
+                className="text-base font-bold text-light-on-surface dark:text-dark-on-surface"
+              >
                 Recuperar contraseña
               </h2>
               <button
@@ -255,21 +263,90 @@ export const LoginScreen: React.FC = () => {
                 <span className="material-symbols-outlined text-[20px]">close</span>
               </button>
             </div>
-            <p className="text-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              Te enviaremos un enlace seguro a tu correo registrado para restablecer tu clave de acceso.
-            </p>
+
+            {cloudAuthEnabled ? (
+              <form onSubmit={handleRequestRecovery} className="flex flex-col gap-3">
+                <p className="text-sm text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
+                  Ingresá tu correo electrónico registrado para recibir un enlace seguro de restablecimiento de contraseña.
+                </p>
+                <input
+                  type="email"
+                  required
+                  value={recoveryEmail}
+                  onChange={(e) => setRecoveryEmail(e.target.value)}
+                  placeholder="tu-correo@dominio.com"
+                  className="w-full px-4 py-3 rounded-xl bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline text-sm outline-none focus:border-brand-green"
+                />
+                {recoveryFeedback && (
+                  <p className="text-xs font-medium text-light-secondary dark:text-dark-secondary">
+                    {recoveryFeedback}
+                  </p>
+                )}
+                <button
+                  type="submit"
+                  disabled={recoverySubmitting}
+                  className="w-full py-3 rounded-full bg-brand-green text-on-brand-green text-sm font-semibold active:scale-95 transition-transform disabled:opacity-60"
+                >
+                  {recoverySubmitting ? 'Enviando...' : 'Enviar enlace seguro'}
+                </button>
+              </form>
+            ) : (
+              <>
+                <p className="text-sm text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">
+                  El envío automático de correo se activa al vincular <strong>Supabase Auth</strong> en producción. En entorno local, solicitá el restablecimiento directamente con <strong>Administración de SILVEN TRADING</strong>.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setRecoveryOpen(false)}
+                  className="w-full py-3 rounded-full bg-brand-green text-on-brand-green text-sm font-semibold active:scale-95 transition-transform"
+                >
+                  Entendido
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Password Reset Completion Modal (from Supabase email link) */}
+      {resetMode && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 p-4">
+          <form
+            onSubmit={handleCompleteReset}
+            className="w-full max-w-md bg-light-surface dark:bg-dark-surface rounded-[20px] p-6 shadow-xl border border-light-outline dark:border-dark-outline flex flex-col gap-3"
+          >
+            <h2 className="text-base font-bold text-light-on-surface dark:text-dark-on-surface">
+              Definí tu nueva contraseña
+            </h2>
             <input
-              type="email"
+              type="password"
               required
-              value={recoveryEmail}
-              onChange={(e) => setRecoveryEmail(e.target.value)}
-              className="w-full px-4 py-3 rounded-xl bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline text-light-on-surface dark:text-dark-on-surface text-sm outline-none focus:border-brand-green"
+              minLength={8}
+              value={newRecoveryPass}
+              onChange={(e) => setNewRecoveryPass(e.target.value)}
+              placeholder="Nueva contraseña (mín. 8 caracteres)"
+              className="w-full px-4 py-3 rounded-xl bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline text-sm outline-none focus:border-brand-green"
             />
+            <input
+              type="password"
+              required
+              minLength={8}
+              value={confirmRecoveryPass}
+              onChange={(e) => setConfirmRecoveryPass(e.target.value)}
+              placeholder="Confirmá tu nueva contraseña"
+              className="w-full px-4 py-3 rounded-xl bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline text-sm outline-none focus:border-brand-green"
+            />
+            {recoveryFeedback && (
+              <p className="text-xs font-medium text-loss" role="alert">
+                {recoveryFeedback}
+              </p>
+            )}
             <button
               type="submit"
-              className="w-full py-3 rounded-full bg-brand-green text-on-brand-green text-sm font-semibold active:scale-95 transition-transform duration-100"
+              disabled={recoverySubmitting}
+              className="w-full py-3 rounded-full bg-brand-green text-on-brand-green text-sm font-semibold active:scale-95 transition-transform disabled:opacity-60"
             >
-              Enviar enlace de recuperación
+              {recoverySubmitting ? 'Actualizando...' : 'Guardar nueva contraseña'}
             </button>
           </form>
         </div>

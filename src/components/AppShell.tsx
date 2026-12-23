@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { useFund } from '../context/FundContext';
 import type { ScreenId } from '../types/fund';
-import { downloadInvestorMonthlyReport, formatShare } from '../utils/formatters';
+import { downloadInvestorMonthlyReport, formatDateTimeAR, formatShare } from '../utils/formatters';
+import { PullToRefresh } from './PullToRefresh';
 import { SilvenLogo } from './SilvenLogo';
+import { SyncStatusBadge } from './SyncStatusBadge';
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -21,6 +23,9 @@ export const AppShell: React.FC<AppShellProps> = ({ children, showBottomNav = tr
     logout,
     openControlPanelAccess,
     showToast,
+    manualRefresh,
+    isStaleOffline,
+    lastSyncedAtUTC,
   } = useFund();
 
   const [quickModalOpen, setQuickModalOpen] = useState(false);
@@ -114,7 +119,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children, showBottomNav = tr
               <span>{isDark ? 'Modo claro' : 'Modo oscuro'}</span>
             </button>
 
-            {/* Discrete Panel de control entry inside Configuración */}
+            {/* Discrete Administración entry inside Configuración */}
             {user?.role === 'admin' && (
               <button
                 type="button"
@@ -122,7 +127,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children, showBottomNav = tr
                 className="flex items-center gap-3 px-3 py-2 rounded-xl text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface hover:text-light-on-surface dark:hover:text-dark-on-surface text-sm font-medium transition-colors whitespace-nowrap"
               >
                 <span className="material-symbols-outlined text-[19px]">tune</span>
-                <span>Panel de control</span>
+                <span>Administración</span>
               </button>
             )}
           </div>
@@ -152,23 +157,51 @@ export const AppShell: React.FC<AppShellProps> = ({ children, showBottomNav = tr
 
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col">
-        <div
-          className={`w-full max-w-md lg:max-w-5xl mx-auto flex-1 flex flex-col ${
-            showBottomNav ? 'pb-24 lg:pb-10' : 'pb-8'
-          }`}
-        >
-          <MenuDrawerContext.Provider value={() => setMenuDrawerOpen(true)}>
-            <QuickModalContext.Provider value={() => setQuickModalOpen(true)}>
-              {children}
-            </QuickModalContext.Provider>
-          </MenuDrawerContext.Provider>
+        {/* Discrete Cloud Sync Bar & Offline Outdated Data Notice */}
+        <div className="w-full max-w-md lg:max-w-5xl mx-auto px-4 pt-3 flex items-center justify-between gap-2">
+          <SyncStatusBadge />
+          {isStaleOffline && (
+            <span className="text-[11px] font-semibold text-loss truncate">
+              Datos desactualizados · {lastSyncedAtUTC ? formatDateTimeAR(lastSyncedAtUTC) : 'Sin conexión'}
+            </span>
+          )}
         </div>
+
+        {isStaleOffline && (
+          <div className="w-full max-w-md lg:max-w-5xl mx-auto px-4 pt-2">
+            <div
+              role="alert"
+              className="px-3.5 py-2.5 rounded-xl bg-negative-bg dark:bg-loss/15 border border-loss/30 text-xs text-loss font-medium flex items-center gap-2"
+            >
+              <span className="material-symbols-outlined text-[18px] shrink-0">cloud_off</span>
+              <span>
+                Sin conexión a internet. Estás viendo la última información sincronizada (
+                {lastSyncedAtUTC ? formatDateTimeAR(lastSyncedAtUTC) : 'sin fecha'}). Al reconectarte se actualizará automáticamente.
+              </span>
+            </div>
+          </div>
+        )}
+
+        <PullToRefresh onRefresh={() => manualRefresh(true)}>
+          <div
+            className={`w-full max-w-md lg:max-w-5xl mx-auto flex-1 flex flex-col ${
+              showBottomNav ? 'pb-24 lg:pb-10' : 'pb-8'
+            }`}
+          >
+            <MenuDrawerContext.Provider value={() => setMenuDrawerOpen(true)}>
+              <QuickModalContext.Provider value={() => setQuickModalOpen(true)}>
+                {children}
+              </QuickModalContext.Provider>
+            </MenuDrawerContext.Provider>
+          </div>
+        </PullToRefresh>
       </div>
 
       {/* Fixed Bottom Navigation Bar (Mobile < lg) */}
       {showBottomNav && (
         <nav
           aria-label="Navegación principal"
+          style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
           className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-light-surface dark:bg-dark-surface border-t border-light-outline dark:border-dark-outline"
         >
           <div className="max-w-md mx-auto grid grid-cols-5 items-center h-16 px-2">
@@ -381,7 +414,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children, showBottomNav = tr
                   <span>Notificaciones</span>
                 </button>
 
-                {/* Discrete Panel de control inside Configuración / Perfil */}
+                {/* Discrete Administración inside Configuración / Perfil */}
                 {user?.role === 'admin' && (
                   <button
                     type="button"
@@ -392,7 +425,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children, showBottomNav = tr
                     className="flex items-center gap-3 p-3 rounded-xl bg-light-surface-container/70 dark:bg-dark-surface-container/70 border border-light-outline dark:border-dark-outline text-sm font-medium text-left text-light-on-surface-variant dark:text-dark-on-surface-variant active:scale-[0.98] transition-transform"
                   >
                     <span className="material-symbols-outlined text-[19px]">tune</span>
-                    <span>Panel de control</span>
+                    <span>Administración</span>
                   </button>
                 )}
 

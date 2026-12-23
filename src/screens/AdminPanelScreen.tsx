@@ -3,10 +3,13 @@ import { AdminActionModal, type AdminActionType } from '../components/AdminActio
 import { AnimatedNumber } from '../components/AnimatedNumber';
 import { CargarResultadoModal } from '../components/CargarResultadoModal';
 import { MonthlyCloseModal } from '../components/MonthlyCloseModal';
+import { PullToRefresh } from '../components/PullToRefresh';
 import { SilvenLogo } from '../components/SilvenLogo';
+import { SyncStatusBadge } from '../components/SyncStatusBadge';
 import { useFund } from '../context/FundContext';
 import type { ComputedInvestor } from '../types/fund';
 import {
+  downloadAdminFundReport,
   formatARS,
   formatCrypto,
   formatDateTimeAR,
@@ -26,6 +29,10 @@ export const AdminPanelScreen: React.FC = () => {
     navigateTo,
     lockAdminPanel,
     refreshAdminData,
+    manualRefresh,
+    isStaleOffline,
+    lastSyncedAtUTC,
+    showToast,
   } = useFund();
 
   const [actionModal, setActionModal] = useState<AdminActionType>(null);
@@ -51,7 +58,7 @@ export const AdminPanelScreen: React.FC = () => {
     return (
       <div className="min-h-screen bg-light-surface dark:bg-dark-surface flex items-center justify-center p-6">
         <p className="text-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-          Cargando Panel de control...
+          Cargando Administración...
         </p>
       </div>
     );
@@ -109,6 +116,16 @@ export const AdminPanelScreen: React.FC = () => {
       },
     },
     {
+      id: 'ajuste',
+      label: 'Ajuste contable',
+      icon: 'tune',
+      accent: false,
+      onClick: () => {
+        setSelectedInvestor(null);
+        setActionModal('ajuste');
+      },
+    },
+    {
       id: 'cierre',
       label: 'Cierre mensual',
       icon: 'event_available',
@@ -148,7 +165,7 @@ export const AdminPanelScreen: React.FC = () => {
               <SilvenLogo variant="header" />
             </div>
             <div className="sm:border-l sm:border-light-outline sm:dark:border-dark-outline sm:pl-3 min-w-0">
-              <h1 className="text-base font-bold leading-tight truncate">Panel de control</h1>
+              <h1 className="text-base font-bold leading-tight truncate">Administración</h1>
               <p className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
                 Cuenta común Hyperliquid · Cierre automático 5 min
               </p>
@@ -156,6 +173,21 @@ export const AdminPanelScreen: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <SyncStatusBadge compact />
+            <button
+              type="button"
+              onClick={() => {
+                downloadAdminFundReport(adminData);
+                showToast('Reporte administrativo descargado');
+              }}
+              title="Descargar reporte consolidado"
+              className="inline-flex items-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-xl bg-light-surface-container dark:bg-dark-surface border border-light-outline dark:border-dark-outline text-xs font-semibold hover:border-light-secondary transition-colors active:scale-95"
+            >
+              <span className="material-symbols-outlined text-[17px] text-light-secondary dark:text-dark-secondary">
+                description
+              </span>
+              <span className="hidden sm:inline">Reporte</span>
+            </button>
             <button
               type="button"
               onClick={() => setActionModal('tipo_cambio')}
@@ -203,7 +235,21 @@ export const AdminPanelScreen: React.FC = () => {
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-4 lg:px-8 pt-6 flex flex-col gap-6">
+      <PullToRefresh onRefresh={() => manualRefresh(true)}>
+        {isStaleOffline && (
+          <div className="max-w-6xl mx-auto w-full px-4 lg:px-8 pt-4">
+            <div
+              role="alert"
+              className="px-4 py-2.5 rounded-xl bg-negative-bg dark:bg-loss/15 border border-loss/30 text-xs text-loss font-medium flex items-center gap-2"
+            >
+              <span className="material-symbols-outlined text-[18px] shrink-0">cloud_off</span>
+              <span>
+                Modo sin conexión: mostrando datos del {lastSyncedAtUTC ? formatDateTimeAR(lastSyncedAtUTC) : 'último registro'}. Los movimientos administrativos requieren conexión activa a la nube.
+              </span>
+            </div>
+          </div>
+        )}
+        <main className="max-w-6xl mx-auto w-full px-4 lg:px-8 pt-6 flex flex-col gap-6">
         {/* Hero Card: Hyperliquid Real Balance + Capital Administrado + Reconciliation */}
         <section className="rounded-3xl bg-brand-forest text-white p-5 sm:p-7 shadow-lg relative overflow-hidden">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
@@ -272,9 +318,9 @@ export const AdminPanelScreen: React.FC = () => {
           </div>
         </section>
 
-        {/* 6 Primary Action Buttons (Fast Mobile & Desktop Administration) */}
+        {/* Primary Action Buttons (Fast Mobile & Desktop Administration) */}
         <section aria-label="Acciones principales">
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
             {primaryActions.map((btn) => (
               <button
                 key={btn.id}
@@ -913,6 +959,7 @@ export const AdminPanelScreen: React.FC = () => {
           )}
         </section>
       </main>
+      </PullToRefresh>
 
       {/* Modals */}
       <CargarResultadoModal open={resultModalOpen} onClose={() => setResultModalOpen(false)} />

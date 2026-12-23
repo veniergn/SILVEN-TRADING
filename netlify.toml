@@ -1,0 +1,62 @@
+# SILVEN TRADING — Configuración de despliegue Cloud en Netlify + Supabase
+# Frontend PWA (React + Vite) + Netlify Functions (/api/*) + Supabase PostgreSQL/Auth/Realtime.
+# Sin dependencia de computadora local ni archivos JSON/SQLite en Netlify.
+
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+
+# --- Encabezados de seguridad y control de caché PWA ---
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Strict-Transport-Security = "max-age=31536000; includeSubDomains; preload"
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=()"
+
+[[headers]]
+  for = "/api/*"
+  [headers.values]
+    Cache-Control = "no-store, no-cache, must-revalidate, private"
+    Pragma = "no-cache"
+
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache, no-store, must-revalidate"
+    Service-Worker-Allowed = "/"
+
+[[headers]]
+  for = "/manifest.webmanifest"
+  [headers.values]
+    Content-Type = "application/manifest+json; charset=utf-8"
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "no-cache, must-revalidate"
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# --- API Serverless en Netlify Functions v2 ---
+# netlify/functions/api.ts declara `export const config = { path: '/api/*' }`,
+# enrutando automáticamente /api/* sin entrar en conflicto con el SPA fallback.
+
+# --- SPA Fallback para rutas del cliente ---
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

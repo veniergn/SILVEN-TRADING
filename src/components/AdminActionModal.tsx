@@ -6,6 +6,7 @@ import { formatARS, formatDateTimeAR } from '../utils/formatters';
 export type AdminActionType =
   | 'aporte'
   | 'retiro'
+  | 'ajuste'
   | 'inversor'
   | 'comision_inversor'
   | 'silven_tesoreria'
@@ -29,6 +30,7 @@ export const AdminActionModal: React.FC<AdminActionModalProps> = ({
     addInvestor,
     recordContribution,
     recordWithdrawal,
+    recordAdjustment,
     updateInvestorCommission,
     recordSilvenTreasury,
     updateExchangeRate,
@@ -90,6 +92,7 @@ export const AdminActionModal: React.FC<AdminActionModalProps> = ({
   const titles: Record<Exclude<AdminActionType, null>, string> = {
     aporte: 'Registrar aporte',
     retiro: 'Registrar retiro',
+    ajuste: 'Movimiento de ajuste auditable',
     inversor: 'Agregar inversor',
     comision_inversor: 'Condición de comisión individual',
     silven_tesoreria: 'Movimiento cuenta SILVEN TRADING',
@@ -116,11 +119,23 @@ export const AdminActionModal: React.FC<AdminActionModalProps> = ({
         const val = parseFloat(amount);
         if (Number.isNaN(val) || val <= 0) throw new Error('Ingresá un monto de retiro válido.');
         await recordWithdrawal({ investorId, amountARS: val, date, note: note.trim() });
+      } else if (action === 'ajuste') {
+        const val = parseFloat(amount);
+        if (Number.isNaN(val) || val === 0) {
+          throw new Error('Ingresá un monto de ajuste positivo o negativo distinto de 0.');
+        }
+        if (note.trim().length < 8) {
+          throw new Error('Ingresá un motivo detallado (mínimo 8 caracteres) para auditoría.');
+        }
+        await recordAdjustment({ investorId, amountARS: val, reason: note.trim(), date });
       } else if (action === 'inversor') {
         const cap = parseFloat(amount);
         const rate = newCategory === 'founder' ? 0 : parseFloat(commissionRate);
         if (!newName.trim() || !newEmail.trim()) {
           throw new Error('Completá nombre y correo electrónico del inversor.');
+        }
+        if (newPassword.trim().length < 8) {
+          throw new Error('Definí una contraseña inicial segura de al menos 8 caracteres.');
         }
         if (Number.isNaN(cap) || cap <= 0) {
           throw new Error('Ingresá un capital inicial válido en ARS.');
@@ -128,7 +143,7 @@ export const AdminActionModal: React.FC<AdminActionModalProps> = ({
         await addInvestor({
           name: newName.trim(),
           email: newEmail.trim(),
-          password: newPassword.trim() || undefined,
+          password: newPassword.trim(),
           category: newCategory,
           commissionRate: Number.isNaN(rate) ? 60 : rate,
           initialCapitalARS: cap,
@@ -254,6 +269,72 @@ export const AdminActionModal: React.FC<AdminActionModalProps> = ({
             </>
           )}
 
+          {action === 'ajuste' && (
+            <>
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  Inversor
+                </label>
+                <select
+                  value={investorId}
+                  onChange={(e) => setInvestorId(e.target.value)}
+                  className="w-full h-11 px-3.5 rounded-xl border border-light-outline dark:border-dark-outline bg-light-surface dark:bg-dark-surface-container text-sm font-medium"
+                >
+                  {adminData.investors.map((inv) => (
+                    <option key={inv.id} value={inv.id}>
+                      {inv.name} — Saldo: {formatARS(inv.currentBalanceARS)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    Monto del ajuste en ARS (+ o -)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={amount}
+                    onChange={(e) => setAmount(e.target.value)}
+                    placeholder="Ej: 15000 o -15000"
+                    className="w-full h-11 px-3.5 rounded-xl border border-light-outline dark:border-dark-outline bg-light-surface dark:bg-dark-surface-container text-sm font-semibold tabular-nums"
+                    required
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    Fecha del ajuste
+                  </label>
+                  <input
+                    type="date"
+                    value={date}
+                    onChange={(e) => setDate(e.target.value)}
+                    className="w-full h-11 px-3.5 rounded-xl border border-light-outline dark:border-dark-outline bg-light-surface dark:bg-dark-surface-container text-sm"
+                    required
+                  />
+                </div>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  Motivo obligatorio para auditoría (mín. 8 caracteres)
+                </label>
+                <input
+                  type="text"
+                  minLength={8}
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  placeholder="Ej: Corrección por diferencia de redondeo en transferencia"
+                  className="w-full h-11 px-3.5 rounded-xl border border-light-outline dark:border-dark-outline bg-light-surface dark:bg-dark-surface-container text-sm"
+                  required
+                />
+              </div>
+              <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                Este movimiento no sobrescribe cierres pasados: queda registrado de forma inmutable en el historial de auditoría y notifica al inversor.
+              </p>
+            </>
+          )}
+
           {action === 'inversor' && (
             <>
               <div className="flex flex-col gap-1.5">
@@ -346,13 +427,15 @@ export const AdminActionModal: React.FC<AdminActionModalProps> = ({
               </div>
               <div className="flex flex-col gap-1.5">
                 <label className="text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  Contraseña inicial (opcional, por defecto Silven2026*)
+                  Contraseña inicial (obligatoria, mínimo 8 caracteres)
                 </label>
                 <input
                   type="password"
+                  minLength={8}
+                  required
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="Dejar vacío para contraseña estándar"
+                  placeholder="Definí una contraseña privada segura"
                   className="w-full h-11 px-3.5 rounded-xl border border-light-outline dark:border-dark-outline bg-light-surface dark:bg-dark-surface-container text-sm"
                 />
               </div>

@@ -6,6 +6,8 @@
   --color-brand-green: #00C477;
   --color-on-brand-green: #002110;
   --color-brand-dark: #073B32;
+  --color-brand-forest: #073B32;
+  --color-electric-blue: #1D6BFF;
   --color-on-brand-dark: #FFFFFF;
   --color-brand-red: #F52235;
   --color-loss: #C61829;
@@ -61,6 +63,11 @@
   --radius-card: 16px;
   --radius-hero: 20px;
   --radius-sheet: 24px;
+}
+
+html,
+body {
+  overscroll-behavior-y: contain;
 }
 
 .material-symbols-outlined {
@@ -141,6 +148,36 @@
   }
 }
 
+@keyframes installBubbleIn {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.9);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes installPulseGlow {
+  0%,
+  100% {
+    box-shadow: 0 8px 22px -4px rgba(0, 82, 255, 0.45), 0 0 0 0 rgba(29, 107, 255, 0.32);
+  }
+  50% {
+    box-shadow: 0 10px 26px -2px rgba(0, 82, 255, 0.58), 0 0 0 8px rgba(29, 107, 255, 0);
+  }
+}
+
+.animate-install-enter {
+  animation: installBubbleIn 480ms 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-install-glow {
+  animation: installBubbleIn 480ms 220ms cubic-bezier(0.16, 1, 0.3, 1) both,
+    installPulseGlow 3.2s 900ms ease-in-out infinite;
+}
+
 .animate-logo {
   animation: logoFadeIn 650ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
@@ -213,7 +250,9 @@
   .card-stagger-2,
   .card-stagger-3,
   .card-stagger-4,
-  .bar-anim {
+  .bar-anim,
+  .animate-install-enter,
+  .animate-install-glow {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;

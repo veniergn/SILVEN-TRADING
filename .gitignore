@@ -6,3 +6,11 @@ coverage/
 *.log
 .env*
 !.env.example
+data/
+backups/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+.netlify/
