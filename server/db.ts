@@ -103,6 +103,14 @@ function initSchema(db: DatabaseSync): void {
       FOREIGN KEY (investor_id) REFERENCES investors(id)
     );
 
+    CREATE TABLE IF NOT EXISTS idempotency_keys (
+      key TEXT PRIMARY KEY,
+      actor_id TEXT NOT NULL,
+      endpoint TEXT NOT NULL,
+      response_json TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+
     CREATE TABLE IF NOT EXISTS commission_history (
       id TEXT PRIMARY KEY,
       investor_id TEXT NOT NULL,
